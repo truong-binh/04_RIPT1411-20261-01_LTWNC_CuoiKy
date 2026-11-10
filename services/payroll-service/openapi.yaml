@@ -1,0 +1,316 @@
+openapi: 3.0.3
+info:
+  title: Payroll Service API
+  version: "1.0.0"
+  description: >
+    Các route nghiệp vụ (public) của payroll-service trong hệ HCNS microservices.
+    Mọi route dưới đây đi qua API Gateway với prefix `/api` và yêu cầu JWT Bearer.
+    Các route `/internal/*` (gọi nội bộ giữa service, không JWT) KHÔNG liệt kê ở đây.
+servers:
+  - url: http://localhost:8080/api
+    description: API Gateway
+security:
+  - bearerAuth: []
+tags:
+  - name: payroll
+    description: Tính & chốt bảng lương, chính sách, kỳ lương, điều chỉnh, import KPI
+  - name: salaries
+    description: Cơ cấu lương / danh sách lương
+  - name: hr
+    description: Dữ liệu nhân sự liên quan lương (thay đổi, truy lĩnh, EBITDA, ngạch...)
+  - name: dashboard
+    description: Thống kê tổng quan
+paths:
+  /payroll/preview:
+    get:
+      tags: [payroll]
+      summary: Xem trước bảng lương một tháng (không ghi DB)
+      parameters:
+        - { name: month, in: query, required: true, schema: { type: string, example: "2026-01" }, description: "Tháng YYYY-MM" }
+        - { name: standard, in: query, required: false, schema: { type: number }, description: "Số công chuẩn ghi đè" }
+      responses:
+        "200": { description: Kết quả tính thử, content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /payroll/compute:
+    post:
+      tags: [payroll]
+      summary: Tính và ghi bảng lương (preparer hoặc admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month: { type: string, example: "2026-01" }
+                standard: { type: number }
+      responses:
+        "200": { description: Đã tính & lưu, content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenPreparer" }
+  /payroll/inputs:
+    get:
+      tags: [payroll]
+      summary: Lấy các tham số đầu vào lương của tháng
+      parameters:
+        - { name: month, in: query, required: true, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Danh sách input, content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      tags: [payroll]
+      summary: Lưu tham số đầu vào lương (preparer hoặc admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month: { type: string, example: "2026-01" }
+                items: { type: array, items: { type: object } }
+      responses:
+        "200": { description: Đã lưu, content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenPreparer" }
+  /payroll/policies:
+    get:
+      tags: [payroll]
+      summary: Danh sách chính sách lương
+      responses:
+        "200": { description: Mảng chính sách, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [payroll]
+      summary: Tạo chính sách lương (chỉ admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        "201": { description: Đã tạo, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenAdmin" }
+  /payroll/periods/{month}:
+    get:
+      tags: [payroll]
+      summary: Lấy kỳ lương + nhật ký của tháng
+      parameters:
+        - { name: month, in: path, required: true, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Kỳ lương, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      tags: [payroll]
+      summary: Lưu kỳ lương (preparer hoặc admin)
+      parameters:
+        - { name: month, in: path, required: true, schema: { type: string, example: "2026-01" } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        "200": { description: Đã lưu, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenPreparer" }
+  /payroll/periods/{month}/action:
+    post:
+      tags: [payroll]
+      summary: Chuyển trạng thái kỳ lương (gửi duyệt / duyệt / mở lại...)
+      parameters:
+        - { name: month, in: path, required: true, schema: { type: string, example: "2026-01" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: { type: string }
+                note: { type: string }
+      responses:
+        "200": { description: Trạng thái mới, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /payroll/adjustments:
+    get:
+      tags: [payroll]
+      summary: Danh sách điều chỉnh lương của tháng
+      parameters:
+        - { name: month, in: query, required: true, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Mảng điều chỉnh, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [payroll]
+      summary: Thêm điều chỉnh lương (preparer hoặc admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month: { type: string, example: "2026-01" }
+      responses:
+        "201": { description: Đã thêm, content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenPreparer" }
+  /payroll/adjustments/{id}:
+    delete:
+      tags: [payroll]
+      summary: Xóa một điều chỉnh lương (preparer hoặc admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Đã xóa, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenPreparer" }
+  /payroll/kpi-imports:
+    get:
+      tags: [payroll]
+      summary: Danh sách lần import KPI
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Mảng lần import, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /salaries/months:
+    get:
+      tags: [salaries]
+      summary: Các tháng đã có cơ cấu/bảng lương
+      responses:
+        "200": { description: Mảng tháng YYYY-MM, content: { application/json: { schema: { type: array, items: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /salaries/baseline:
+    post:
+      tags: [salaries]
+      summary: Lưu cơ cấu lương (baseline) của nhân viên
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_code]
+              properties:
+                employee_code: { type: string }
+                mode: { type: string, enum: [current, adjust], default: current }
+                month: { type: string, example: "2026-01", description: "Bắt buộc khi mode=adjust" }
+      responses:
+        "200": { description: Bản ghi cơ cấu đã lưu, content: { application/json: { schema: { type: object } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /salaries:
+    get:
+      tags: [salaries]
+      summary: Danh sách cơ cấu lương (lọc theo tháng/công ty/tìm kiếm)
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+        - { name: company, in: query, required: false, schema: { type: string } }
+        - { name: search, in: query, required: false, schema: { type: string }, description: "Tìm theo tên hoặc mã NV" }
+      responses:
+        "200": { description: Mảng bản ghi lương, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /hr/changes:
+    get:
+      tags: [hr]
+      summary: Lịch sử thay đổi lương
+      parameters:
+        - { name: search, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, default: 500 } }
+      responses:
+        "200": { description: Mảng thay đổi, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /hr/arrears:
+    get:
+      tags: [hr]
+      summary: Chi tiết truy lĩnh
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Mảng truy lĩnh, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /hr/ebitda:
+    get:
+      tags: [hr]
+      summary: Thưởng EBITDA
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Mảng thưởng EBITDA, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /hr/grades:
+    get:
+      tags: [hr]
+      summary: Danh sách ngạch/bậc lương
+      responses:
+        "200": { description: Mảng ngạch lương, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /hr/kpi-details:
+    get:
+      tags: [hr]
+      summary: Chi tiết KPI
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+        - { name: sheet, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: Mảng chi tiết KPI, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /hr/contractor-salaries:
+    get:
+      tags: [hr]
+      summary: Lương cộng tác viên / thực tập sinh
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+      responses:
+        "200": { description: Mảng lương CTV/TTS, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /dashboard/stats:
+    get:
+      tags: [dashboard]
+      summary: Thống kê tổng quan theo tháng/công ty
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, example: "2026-01" } }
+        - { name: company, in: query, required: false, schema: { type: string } }
+      responses:
+        "200": { description: Số liệu thống kê, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+  responses:
+    BadRequest:
+      description: Thiếu/sai tham số
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" }, example: { error: "Thiếu tham số month (YYYY-MM)" } } }
+    Unauthorized:
+      description: Chưa đăng nhập hoặc phiên hết hạn
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" }, example: { error: "Chua dang nhap" } } }
+    Forbidden:
+      description: Không đủ quyền
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" }, example: { error: "Tai khoan khong co quyen thuc hien thao tac nay" } } }
+    ForbiddenPreparer:
+      description: Chỉ người lập bảng lương (preparer) hoặc admin
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" }, example: { error: "Tai khoan khong co quyen thuc hien thao tac nay" } } }
+    ForbiddenAdmin:
+      description: Chỉ quản trị viên (admin)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" }, example: { error: "Chi quan tri vien moi co quyen nay" } } }
+    Conflict:
+      description: Trạng thái không hợp lệ cho thao tác
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }

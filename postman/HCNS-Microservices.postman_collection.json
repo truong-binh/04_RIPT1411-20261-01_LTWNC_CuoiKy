@@ -1,0 +1,103 @@
+{
+  "info": {
+    "name": "HCNS Microservices",
+    "_postman_id": "hcns-micro-0001",
+    "description": "Bộ test API qua API Gateway (http://localhost:8080/api). Gồm request thành công và lỗi nghiệp vụ (401/404/409). Chạy 'Đăng nhập' trước để lấy token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:8080/api" },
+    { "key": "token", "value": "" },
+    { "key": "code", "value": "" },
+    { "key": "email", "value": "admin@demo.local" },
+    { "key": "password", "value": "admin123" }
+  ],
+  "item": [
+    {
+      "name": "1. Health (gateway + services)",
+      "request": { "method": "GET", "url": "{{base}}/health" }
+    },
+    {
+      "name": "2. Đăng nhập (lưu token)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "const d = pm.response.json();",
+          "if (d.access_token) { pm.collectionVariables.set('token', d.access_token); }",
+          "pm.test('200 + có token', () => pm.expect(d.access_token).to.be.a('string'));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+        "url": "{{base}}/auth/login"
+      }
+    },
+    {
+      "name": "3. Thông tin tài khoản (/auth/me)",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": "{{base}}/auth/me" }
+    },
+    {
+      "name": "4. Danh sách nhân viên",
+      "event": [ { "listen": "test", "script": { "exec": [
+        "const d = pm.response.json();",
+        "if (Array.isArray(d) && d.length) pm.collectionVariables.set('code', d[0].employee_code);"
+      ] } } ],
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": "{{base}}/employees" }
+    },
+    {
+      "name": "5. Chi tiết 1 nhân viên",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": "{{base}}/employees/{{code}}" }
+    },
+    {
+      "name": "6. [LỖI 404] Nhân viên không tồn tại",
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('tra ve 404', () => pm.response.to.have.status(404));" ] } } ],
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": "{{base}}/employees/KHONG_TON_TAI_999" }
+    },
+    {
+      "name": "7. [LỖI 400/409] Tạo NV trùng mã",
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('tra ve 4xx nghiep vu', () => pm.expect(pm.response.code).to.be.oneOf([400,409]));" ] } } ],
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"employee_code\": \"{{code}}\",\n  \"full_name\": \"Trùng mã test\"\n}" },
+        "url": "{{base}}/employees"
+      }
+    },
+    {
+      "name": "8. Bảng công tháng (matrix)",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": { "raw": "{{base}}/attendance/matrix?month=2026-10", "host": ["{{base}}"], "path": ["attendance","matrix"], "query": [ { "key": "month", "value": "2026-10" } ] } }
+    },
+    {
+      "name": "9. Tổng hợp công (/attendance)",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": { "raw": "{{base}}/attendance?month=2026-10", "host": ["{{base}}"], "path": ["attendance"], "query": [ { "key": "month", "value": "2026-10" } ] } }
+    },
+    {
+      "name": "10. Quỹ phép năm (/hr/leave)",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": { "raw": "{{base}}/hr/leave?year=2026", "host": ["{{base}}"], "path": ["hr","leave"], "query": [ { "key": "year", "value": "2026" } ] } }
+    },
+    {
+      "name": "11. Xem trước bảng lương (/payroll/preview)",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": { "raw": "{{base}}/payroll/preview?month=2026-10", "host": ["{{base}}"], "path": ["payroll","preview"], "query": [ { "key": "month", "value": "2026-10" } ] } }
+    },
+    {
+      "name": "12. Dashboard thống kê",
+      "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ], "url": "{{base}}/dashboard/stats" }
+    },
+    {
+      "name": "13. [LỖI 401] Gọi không kèm token",
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('tra ve 401', () => pm.response.to.have.status(401));" ] } } ],
+      "request": { "method": "GET", "url": "{{base}}/employees" }
+    },
+    {
+      "name": "14. [LỖI 401] Webhook sai token",
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('tra ve 401', () => pm.response.to.have.status(401));" ] } } ],
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "x-webhook-token", "value": "sai_token" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"employee_code\": \"X\",\n  \"dates\": [\"2026-10-01\"]\n}" },
+        "url": "{{base}}/webhooks/lark/leave"
+      }
+    }
+  ]
+}
