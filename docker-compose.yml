@@ -1,0 +1,167 @@
+# HCNS Microservices — chạy toàn hệ thống bằng: docker compose up --build
+# 4 Postgres (mỗi service 1 DB riêng) + 4 service nghiệp vụ + API Gateway + Web (React).
+
+x-svc-env: &svc-env
+  JWT_SECRET: ${JWT_SECRET:-doi_thanh_mot_chuoi_bi_mat_chung}
+  WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-doi_token_webhook_lark}
+  CORS_ORIGIN: ""
+  EMPLOYEE_URL: http://employee-service:4001
+  ATTENDANCE_URL: http://attendance-service:4002
+  LEAVE_URL: http://leave-service:4003
+  PAYROLL_URL: http://payroll-service:4004
+  SVC_TIMEOUT_MS: "3000"
+  SVC_RETRIES: "2"
+
+x-db: &db-base
+  image: postgres:17-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U hcns"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+services:
+  # ---------- Databases (mỗi service 1 Postgres riêng) ----------
+  db_employee:
+    <<: *db-base
+    environment: { POSTGRES_USER: hcns, POSTGRES_PASSWORD: hcns, POSTGRES_DB: db_employee }
+    volumes:
+      - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
+      - ./services/employee-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./services/employee-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - ./services/employee-service/db/seed-admin.sql:/docker-entrypoint-initdb.d/zz-seed-admin.sql:ro
+      - pgdata_employee:/var/lib/postgresql/data
+    ports: ["5441:5432"]
+
+  db_attendance:
+    <<: *db-base
+    environment: { POSTGRES_USER: hcns, POSTGRES_PASSWORD: hcns, POSTGRES_DB: db_attendance }
+    volumes:
+      - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
+      - ./services/attendance-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./services/attendance-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - pgdata_attendance:/var/lib/postgresql/data
+    ports: ["5442:5432"]
+
+  db_leave:
+    <<: *db-base
+    environment: { POSTGRES_USER: hcns, POSTGRES_PASSWORD: hcns, POSTGRES_DB: db_leave }
+    volumes:
+      - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
+      - ./services/leave-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./services/leave-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - pgdata_leave:/var/lib/postgresql/data
+    ports: ["5443:5432"]
+
+  db_payroll:
+    <<: *db-base
+    environment: { POSTGRES_USER: hcns, POSTGRES_PASSWORD: hcns, POSTGRES_DB: db_payroll }
+    volumes:
+      - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
+      - ./services/payroll-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./services/payroll-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - pgdata_payroll:/var/lib/postgresql/data
+    ports: ["5444:5432"]
+
+  # ---------- Services ----------
+  employee-service:
+    build: ./services/employee-service
+    restart: unless-stopped
+    environment:
+      <<: *svc-env
+      PORT: "4001"
+      DATABASE_URL: postgres://hcns:hcns@db_employee:5432/db_employee
+    depends_on:
+      db_employee: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4001/health || exit 1"]
+      interval: 7s
+      timeout: 4s
+      retries: 15
+
+  attendance-service:
+    build: ./services/attendance-service
+    restart: unless-stopped
+    environment:
+      <<: *svc-env
+      PORT: "4002"
+      DATABASE_URL: postgres://hcns:hcns@db_attendance:5432/db_attendance
+    depends_on:
+      db_attendance: { condition: service_healthy }
+      employee-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4002/health || exit 1"]
+      interval: 7s
+      timeout: 4s
+      retries: 15
+
+  leave-service:
+    build: ./services/leave-service
+    restart: unless-stopped
+    environment:
+      <<: *svc-env
+      PORT: "4003"
+      DATABASE_URL: postgres://hcns:hcns@db_leave:5432/db_leave
+    depends_on:
+      db_leave: { condition: service_healthy }
+      employee-service: { condition: service_healthy }
+      attendance-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4003/health || exit 1"]
+      interval: 7s
+      timeout: 4s
+      retries: 15
+
+  payroll-service:
+    build: ./services/payroll-service
+    restart: unless-stopped
+    environment:
+      <<: *svc-env
+      PORT: "4004"
+      DATABASE_URL: postgres://hcns:hcns@db_payroll:5432/db_payroll
+    depends_on:
+      db_payroll: { condition: service_healthy }
+      employee-service: { condition: service_healthy }
+      attendance-service: { condition: service_healthy }
+      leave-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4004/health || exit 1"]
+      interval: 7s
+      timeout: 4s
+      retries: 15
+
+  # ---------- API Gateway ----------
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-doi_thanh_mot_chuoi_bi_mat_chung}
+      EMPLOYEE_URL: http://employee-service:4001
+      ATTENDANCE_URL: http://attendance-service:4002
+      LEAVE_URL: http://leave-service:4003
+      PAYROLL_URL: http://payroll-service:4004
+      GATEWAY_TIMEOUT_MS: "12000"
+      PORT: "8080"
+    ports: ["8080:8080"]
+    depends_on:
+      employee-service: { condition: service_healthy }
+      attendance-service: { condition: service_healthy }
+      leave-service: { condition: service_healthy }
+      payroll-service: { condition: service_healthy }
+
+  # ---------- Web (React build, phục vụ bằng nginx) ----------
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:8080/api
+    restart: unless-stopped
+    ports: ["5173:80"]
+    depends_on: [gateway]
+
+volumes:
+  pgdata_employee:
+  pgdata_attendance:
+  pgdata_leave:
+  pgdata_payroll:
