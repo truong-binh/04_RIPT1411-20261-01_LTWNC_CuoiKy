@@ -1,0 +1,21 @@
+-- DATA FAKE (demo)
+BEGIN;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV001',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV002',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV003',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV004',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV005',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV006',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV007',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV008',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV009',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV010',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV011',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV012',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV013',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV014',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV015',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV016',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV017',2026,12,0) ON CONFLICT DO NOTHING;
+INSERT INTO leave_balances(employee_code,year,entitled,adjusted) VALUES('NV018',2026,12,0) ON CONFLICT DO NOTHING;
+COMMIT;

@@ -1,0 +1,375 @@
+openapi: 3.0.3
+info:
+  title: HCNS — Leave Service (public API)
+  version: "1.0.0"
+  description: >
+    Các route NGHIỆP VỤ (public) của leave-service, truy cập qua API Gateway
+    (prefix `/api`). Quản lý quỹ phép năm (leave_balances) và phê duyệt
+    (approvals) — bao gồm webhook nhận phiếu từ bot Lark.
+    Các endpoint `/internal/*` (gọi giữa service) KHÔNG liệt kê ở đây.
+
+servers:
+  - url: http://localhost:8080/api
+    description: API Gateway
+
+tags:
+  - name: Leave
+    description: Quỹ phép năm của nhân viên
+  - name: Approvals
+    description: Danh sách phiếu phê duyệt (Lark)
+  - name: Webhooks
+    description: Webhook public cho bot Lark (bảo vệ bằng token)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    webhookToken:
+      type: apiKey
+      in: header
+      name: x-webhook-token
+      description: Token chia sẻ cho bot Lark (biến môi trường WEBHOOK_TOKEN).
+
+  schemas:
+    LeaveBalance:
+      type: object
+      properties:
+        employee_code: { type: string, example: "OZO001" }
+        full_name: { type: string, nullable: true, example: "Nguyễn Văn A" }
+        department: { type: string, nullable: true }
+        company: { type: string, nullable: true }
+        employee_type: { type: string, nullable: true, example: "staff" }
+        avatar_url: { type: string, nullable: true }
+        join_date: { type: string, nullable: true, format: date }
+        entitled:
+          type: number
+          description: Phép năm được hưởng (tích luỹ theo tháng, tối đa 12).
+          example: 12
+        adjusted:
+          type: number
+          description: Điều chỉnh tay (+/-).
+          example: 0
+        note: { type: string, nullable: true }
+        used:
+          type: number
+          description: Đã dùng (tính từ chấm công, P=1, P/2=0.5).
+          example: 3.5
+        remaining:
+          type: number
+          description: Còn lại = entitled + adjusted - used.
+          example: 8.5
+
+    LeaveSaveRequest:
+      type: object
+      required: [year, items]
+      properties:
+        year: { type: integer, example: 2026 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [employee_code]
+            properties:
+              employee_code: { type: string, example: "OZO001" }
+              entitled: { type: number, example: 12 }
+              adjusted: { type: number, example: 0 }
+              note: { type: string, nullable: true }
+
+    Approval:
+      type: object
+      properties:
+        id: { type: integer }
+        source: { type: string, example: "lark" }
+        external_id: { type: string }
+        type: { type: string, example: "leave", nullable: true }
+        title: { type: string, nullable: true }
+        requester: { type: string, nullable: true }
+        employee_code: { type: string, nullable: true }
+        full_name: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+        status: { type: string, example: "APPROVED" }
+        detail: { type: object, additionalProperties: true }
+        link_url: { type: string, nullable: true }
+        updated_at: { type: string, format: date-time }
+
+    ApplyLeaveResult:
+      type: object
+      properties:
+        months:
+          type: array
+          items: { type: string, example: "2026-11" }
+        days:
+          type: integer
+          example: 2
+
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: "Thiếu year" }
+        errors:
+          type: array
+          nullable: true
+          items: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Thiếu / sai JWT.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "Chưa đăng nhập hoặc token không hợp lệ" }
+    QuotaExceeded:
+      description: Nghiệp vụ không hợp lệ — ví dụ số ngày nghỉ vượt quỹ phép còn lại.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "Vượt quỹ phép năm còn lại", errors: ["OZO001: còn 1 ngày, xin nghỉ 3 ngày"] }
+
+security:
+  - bearerAuth: []
+
+paths:
+  /hr/leave:
+    get:
+      tags: [Leave]
+      summary: Danh sách quỹ phép năm của toàn bộ nhân viên đang làm việc
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: year
+          in: query
+          required: false
+          schema: { type: integer, example: 2026 }
+          description: Năm cần xem (mặc định năm hiện tại).
+      responses:
+        '200':
+          description: Danh sách quỹ phép.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LeaveBalance' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [Leave]
+      summary: Lưu (upsert) quỹ phép năm cho danh sách nhân viên
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveSaveRequest' }
+      responses:
+        '200':
+          description: Số bản ghi đã lưu.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: integer, example: 42 }
+        '400':
+          description: Thiếu trường bắt buộc (vd year).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu year" }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /hr/leave/import:
+    post:
+      tags: [Leave]
+      summary: Import số dư phép còn lại từ file export Lark (.xlsx)
+      description: >
+        Căn `adjusted` sao cho SỐ CÒN LẠI trên web khớp số dư của Lark tại thời
+        điểm import. File cần có cột "User ID" và cột số phép.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: File Excel (.xlsx) export từ Lark.
+                year:
+                  type: integer
+                  example: 2026
+      responses:
+        '200':
+          description: Kết quả import.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported: { type: integer, example: 40 }
+                  unmatched:
+                    type: array
+                    items: { type: string }
+                  year: { type: integer, example: 2026 }
+        '400':
+          description: Chưa chọn file hoặc file không hợp lệ.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Chưa chọn file" }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: File không đúng định dạng (thiếu cột "User ID" / cột số phép).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'Không tìm thấy cột "User ID" hoặc cột số phép trong file' }
+
+  /hr/approvals:
+    get:
+      tags: [Approvals]
+      summary: Danh sách phiếu phê duyệt (Lark)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, example: "APPROVED" }
+          description: Lọc theo trạng thái (APPROVED, PENDING, CANCELED, ...).
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 500 }
+      responses:
+        '200':
+          description: Danh sách phiếu.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Approval' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /webhooks/lark/approval:
+    post:
+      tags: [Webhooks]
+      summary: Nhận / cập nhật phiếu phê duyệt từ bot Lark
+      description: >
+        Public — bảo vệ bằng header `x-webhook-token`. Nếu phiếu nghỉ đã APPROVED
+        kèm `leave_dates` thì tự ghi P vào chấm công; kèm `corrections` thì tự bù
+        giờ vào/ra (qua attendance-service).
+      security:
+        - webhookToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [external_id]
+              properties:
+                external_id: { type: string, example: "LARK-INST-123" }
+                type: { type: string, example: "leave" }
+                title: { type: string }
+                requester: { type: string }
+                employee_code: { type: string, nullable: true }
+                lark_user_id: { type: string, nullable: true }
+                status: { type: string, example: "APPROVED" }
+                link_url: { type: string }
+                detail: { type: object, additionalProperties: true }
+                leave_dates:
+                  type: array
+                  items: { type: string, format: date }
+                leave_code: { type: string, example: "P" }
+                corrections:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      date: { type: string, format: date }
+                      check_in: { type: string, example: "08:00" }
+                      check_out: { type: string, example: "17:30" }
+      responses:
+        '200':
+          description: Phiếu đã lưu (kèm kết quả ghi nghỉ / bù giờ nếu có).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  approval: { $ref: '#/components/schemas/Approval' }
+                  leaveApplied:
+                    nullable: true
+                    allOf: [{ $ref: '#/components/schemas/ApplyLeaveResult' }]
+                  corrections:
+                    type: array
+                    nullable: true
+                    items: { type: object, additionalProperties: true }
+        '400':
+          description: Thiếu external_id.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu external_id" }
+        '401':
+          description: Sai / thiếu webhook token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Sai webhook token" }
+        '422':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /webhooks/lark/leave:
+    post:
+      tags: [Webhooks]
+      summary: Bot Lark ghi nghỉ phép trực tiếp cho danh sách ngày
+      description: Public — bảo vệ bằng header `x-webhook-token`.
+      security:
+        - webhookToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_code, dates]
+              properties:
+                employee_code: { type: string, example: "OZO001" }
+                dates:
+                  type: array
+                  items: { type: string, format: date }
+                  example: ["2026-11-10", "2026-11-11"]
+                code: { type: string, example: "P", default: "P" }
+      responses:
+        '200':
+          description: Kết quả ghi nghỉ.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplyLeaveResult' }
+        '400':
+          description: Thiếu employee_code hoặc dates[].
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Cần employee_code và dates[]" }
+        '401':
+          description: Sai / thiếu webhook token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Sai webhook token" }
+        '422':
+          $ref: '#/components/responses/QuotaExceeded'
