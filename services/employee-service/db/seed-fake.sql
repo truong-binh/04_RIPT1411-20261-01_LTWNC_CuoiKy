@@ -1,0 +1,27 @@
+-- DATA FAKE (demo) — không chứa thông tin thật
+BEGIN;
+INSERT INTO departments(name,kpi_group,attendance_input) VALUES('Kế toán','BO',false) ON CONFLICT DO NOTHING;
+INSERT INTO departments(name,kpi_group,attendance_input) VALUES('Kho vận','FO',true) ON CONFLICT DO NOTHING;
+INSERT INTO departments(name,kpi_group,attendance_input) VALUES('Chăm sóc khách hàng','FO',true) ON CONFLICT DO NOTHING;
+INSERT INTO departments(name,kpi_group,attendance_input) VALUES('Marketing','FO',false) ON CONFLICT DO NOTHING;
+INSERT INTO departments(name,kpi_group,attendance_input) VALUES('Kỹ thuật','BO',false) ON CONFLICT DO NOTHING;
+INSERT INTO departments(name,kpi_group,attendance_input) VALUES('Nhân sự','BO',false) ON CONFLICT DO NOTHING;
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV001','Nguyễn Văn An','Nhân viên','Kế toán','Công ty TNHH Mẫu Alpha','staff','active','2024-02-01','0956164955','nv001@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV002','Trần Thị Bình','Chuyên viên','Kho vận','Công ty TNHH Mẫu Beta','staff','active','2024-05-08','0991030736','nv002@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV003','Lê Hoàng Cường','Trưởng nhóm','Chăm sóc khách hàng','Công ty TNHH Mẫu Alpha','staff','active','2024-03-24','0945503389','nv003@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV004','Phạm Thị Dung','Trợ lý','Marketing','Công ty TNHH Mẫu Beta','staff','active','2024-11-24','0915831819','nv004@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV005','Hoàng Văn Em','Kỹ thuật viên','Kỹ thuật','Công ty TNHH Mẫu Alpha','staff','active','2024-02-19','0971662963','nv005@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV006','Vũ Thị Hoa','Nhân viên','Nhân sự','Công ty TNHH Mẫu Beta','staff','active','2024-01-01','0981971316','nv006@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV007','Đặng Minh Khoa','Chuyên viên','Kế toán','Công ty TNHH Mẫu Alpha','staff','active','2024-04-08','0926753883','nv007@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV008','Bùi Thị Lan','Trưởng nhóm','Kho vận','Công ty TNHH Mẫu Beta','staff','active','2024-10-01','0960806024','nv008@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV009','Đỗ Văn Minh','Trợ lý','Chăm sóc khách hàng','Công ty TNHH Mẫu Alpha','staff','active','2024-04-23','0920576383','nv009@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV010','Ngô Thị Nga','Kỹ thuật viên','Marketing','Công ty TNHH Mẫu Beta','staff','active','2024-12-18','0984093639','nv010@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV011','Dương Văn Phúc','Nhân viên','Kỹ thuật','Công ty TNHH Mẫu Alpha','staff','active','2024-04-15','0949349722','nv011@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV012','Lý Thị Quỳnh','Chuyên viên','Nhân sự','Công ty TNHH Mẫu Beta','staff','active','2024-05-26','0994374605','nv012@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV013','Phan Văn Sơn','Trưởng nhóm','Kế toán','Công ty TNHH Mẫu Alpha','staff','active','2024-01-25','0993016315','nv013@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV014','Võ Thị Tâm','Trợ lý','Kho vận','Công ty TNHH Mẫu Beta','staff','active','2024-03-23','0958537831','nv014@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV015','Đinh Văn Tuấn','Kỹ thuật viên','Chăm sóc khách hàng','Công ty TNHH Mẫu Alpha','staff','active','2024-06-09','0987490893','nv015@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV016','Trương Thị Uyên','Nhân viên','Marketing','Công ty TNHH Mẫu Beta','ctv','active','2024-04-25','0935808537','nv016@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV017','Mai Văn Việt','Chuyên viên','Kỹ thuật','Công ty TNHH Mẫu Alpha','ctv','active','2024-02-03','0919335534','nv017@mau.local');
+INSERT INTO employees(employee_code,full_name,"position",department,company,employee_type,status,join_date,phone,email) VALUES('NV018','Hồ Thị Xuân','Trưởng nhóm','Nhân sự','Công ty TNHH Mẫu Beta','intern','active','2024-02-12','0916150444','nv018@mau.local');
+COMMIT;

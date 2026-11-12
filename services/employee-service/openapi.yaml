@@ -1,0 +1,704 @@
+openapi: 3.0.3
+info:
+  title: Employee Service API (HCNS)
+  description: >
+    Domain nhân sự của hệ thống HCNS microservices: xác thực & tài khoản,
+    hồ sơ nhân viên, hợp đồng, nhập liệu Excel, file đính kèm và danh mục phòng ban.
+    Chỉ mô tả các route NGHIỆP VỤ (public qua API Gateway). Các endpoint `/internal`
+    (gọi nội bộ giữa service, không JWT) KHÔNG liệt kê ở đây.
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:8080/api
+    description: Qua API Gateway (prefix /api)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+    description: Đăng nhập & quản trị tài khoản
+  - name: Employees
+    description: Hồ sơ nhân viên & hợp đồng
+  - name: Import
+    description: Nhập nhân sự từ Excel
+  - name: Files
+    description: Tệp đính kèm hồ sơ nhân viên
+  - name: Settings
+    description: Danh mục phòng ban
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập, nhận JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '401':
+          description: Sai email hoặc mật khẩu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Thông tin tài khoản đang đăng nhập
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/users:
+    get:
+      tags: [Auth]
+      summary: Danh sách tài khoản (chỉ admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Auth]
+      summary: Tạo tài khoản (chỉ admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                role: { type: string, enum: [admin, user] }
+                full_name: { type: string }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Email đã tồn tại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Auth]
+      summary: Cập nhật tài khoản (chỉ admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: { type: string }
+                role: { type: string, enum: [admin, user] }
+                full_name: { type: string }
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Auth]
+      summary: Xóa tài khoản (chỉ admin)
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /employees:
+    get:
+      tags: [Employees]
+      summary: Danh sách nhân viên (lọc + phân trang)
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: company, in: query, schema: { type: string } }
+        - { name: department, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [active, inactive] } }
+        - { name: type, in: query, schema: { type: string, enum: [staff, ctv, intern, contractor] } }
+        - { name: missing, in: query, schema: { type: string, enum: [enroll, lark, any] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Employee' }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Employees]
+      summary: Tạo nhân viên mới
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Employee' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Employee' }
+        '400':
+          description: Thiếu mã nhân viên / họ tên, hoặc mã đã tồn tại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/meta:
+    get:
+      tags: [Employees]
+      summary: Danh mục công ty & phòng ban (gợi ý lọc)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  companies: { type: array, items: { type: string } }
+                  departments: { type: array, items: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/suggest-code:
+    get:
+      tags: [Employees]
+      summary: Gợi ý mã nhân viên (prefix công ty + ngày vào)
+      parameters:
+        - { name: company, in: query, schema: { type: string } }
+        - { name: join_date, in: query, schema: { type: string, format: date } }
+        - { name: full_name, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/import/fields:
+    get:
+      tags: [Import]
+      summary: Khai báo các trường import Excel
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/import/current:
+    get:
+      tags: [Import]
+      summary: Dữ liệu hiện tại để xuất file mẫu kèm dữ liệu
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/import/history:
+    get:
+      tags: [Import]
+      summary: Lịch sử các lần import
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/import/check:
+    post:
+      tags: [Import]
+      summary: Đối soát dữ liệu import (không ghi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows: { type: array, items: { type: object } }
+                mode: { type: string, enum: [upsert, create, update] }
+                month: { type: string }
+                valueMap: { type: object }
+      responses:
+        '200': { description: Kết quả đối soát }
+        '400':
+          description: File không có dòng dữ liệu / chế độ không hợp lệ
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/import/commit:
+    post:
+      tags: [Import]
+      summary: Ghi các dòng được chọn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows: { type: array, items: { type: object } }
+                mode: { type: string, enum: [upsert, create, update] }
+                month: { type: string }
+                valueMap: { type: object }
+                codes: { type: array, items: { type: string } }
+                fileName: { type: string }
+      responses:
+        '200':
+          description: Kết quả ghi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created: { type: integer }
+                  updated: { type: integer }
+        '400':
+          description: Có dòng lỗi được chọn / không có dòng nào để ghi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/import-lark-uid:
+    post:
+      tags: [Import]
+      summary: Nhập Lark UserID từ file Lark export (khớp theo tên)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Số cập nhật + danh sách không khớp / trùng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated: { type: integer }
+                  unmatched: { type: array, items: { type: string } }
+                  ambiguous: { type: array, items: { type: string } }
+                  total: { type: integer }
+        '400':
+          description: File rỗng / thiếu cột UserID-Name
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Employees]
+      summary: Chi tiết nhân viên (kèm hợp đồng, cơ cấu lương)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmployeeDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Employees]
+      summary: Cập nhật nhân viên (không đổi mã)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Employee' }
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Employee' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Employees]
+      summary: Xóa nhân viên
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /employees/{code}/contracts:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Employees]
+      summary: Danh sách hợp đồng của nhân viên
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Contract' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Employees]
+      summary: Lưu toàn bộ hợp đồng (thay thế danh sách cũ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/Contract' }
+      responses:
+        '200':
+          description: Kết quả lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: integer }
+                  employee_code: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /employees/{code}/rename:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Employees]
+      summary: Đổi mã nhân viên trên toàn hệ thống
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_code]
+              properties:
+                new_code: { type: string }
+      responses:
+        '200':
+          description: Kết quả đổi mã
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  from: { type: string }
+                  to: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Mã mới đã tồn tại (cần gộp)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /employees/{code}/files:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Files]
+      summary: Danh sách file đính kèm của nhân viên
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/File' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Files]
+      summary: Tải lên file đính kèm
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Đã tải lên
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/File' }
+        '400':
+          description: Thiếu file / file quá lớn
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /files/{id}/download:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Files]
+      summary: Tải nội dung file
+      responses:
+        '200':
+          description: Nội dung file (nhị phân)
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /files/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Files]
+      summary: Xóa file đính kèm
+      responses:
+        '204': { description: Đã xóa }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /settings/departments:
+    get:
+      tags: [Settings]
+      summary: Danh sách phòng ban
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Settings]
+      summary: Tạo phòng ban
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Department' }
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: Tên phòng ban đã tồn tại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /settings/departments/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Settings]
+      summary: Cập nhật phòng ban
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Department' }
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Department' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập / phiên hết hạn
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Không đủ quyền (cần quản trị viên)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Không tìm thấy
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        errors:
+          type: array
+          items: { type: object }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, user] }
+        full_name: { type: string, nullable: true }
+    Employee:
+      type: object
+      properties:
+        employee_code: { type: string }
+        full_name: { type: string }
+        position: { type: string, nullable: true }
+        department: { type: string, nullable: true }
+        company: { type: string, nullable: true }
+        join_date: { type: string, format: date, nullable: true }
+        probation_end_date: { type: string, format: date, nullable: true }
+        contract_type: { type: string, nullable: true }
+        employee_type: { type: string, enum: [staff, ctv, intern], nullable: true }
+        status: { type: string, enum: [active, inactive] }
+        enroll_id: { type: integer, nullable: true }
+        lark_user_id: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        num_dependents: { type: integer, nullable: true }
+      required: [employee_code, full_name]
+    EmployeeDetail:
+      allOf:
+        - $ref: '#/components/schemas/Employee'
+        - type: object
+          properties:
+            salaries: { type: array, items: { type: object } }
+            attendance: { type: array, items: { type: object } }
+            attendance_summary: { type: array, items: { type: object } }
+            contractor_salaries: { type: array, items: { type: object } }
+            arrears: { type: array, items: { type: object } }
+            ebitda: { type: array, items: { type: object } }
+            salary_changes: { type: array, items: { type: object } }
+            kpi_details: { type: array, items: { type: object } }
+            contracts:
+              type: array
+              items: { $ref: '#/components/schemas/Contract' }
+    Contract:
+      type: object
+      properties:
+        employee_code: { type: string }
+        emp_code: { type: string, nullable: true }
+        company: { type: string, nullable: true }
+        contract_type: { type: string, nullable: true }
+        contract_number: { type: string, nullable: true }
+        sign_date: { type: string, format: date, nullable: true }
+        start_date: { type: string, format: date, nullable: true }
+        end_date: { type: string, format: date, nullable: true }
+        note: { type: string, nullable: true }
+    File:
+      type: object
+      properties:
+        id: { type: string }
+        employee_code: { type: string }
+        file_name: { type: string }
+        size: { type: integer }
+        created_at: { type: string, format: date-time }
+    Department:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kpi_group: { type: string, nullable: true }
+        active: { type: boolean }
+        attendance_input: { type: boolean }
+      required: [name]
