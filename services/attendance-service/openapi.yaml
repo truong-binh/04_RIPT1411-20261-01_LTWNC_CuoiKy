@@ -1,0 +1,625 @@
+openapi: 3.0.3
+info:
+  title: Attendance Service API
+  version: "1.0.0"
+  description: >
+    Các route NGHIỆP VỤ (public) của attendance-service trong hệ HCNS microservices.
+    Gọi qua API Gateway với prefix /api. Mọi endpoint yêu cầu JWT (Bearer) do
+    employee-service phát. Các endpoint /internal/* (không JWT, dùng nội bộ giữa các
+    service) KHÔNG liệt kê ở đây.
+servers:
+  - url: http://localhost:8080/api
+    description: API Gateway
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Attendance
+    description: Bảng công tháng (tổng hợp / ma trận / khởi tạo / lưu hàng loạt)
+  - name: Device
+    description: Máy chấm công ZK, đồng bộ, bảng giờ, báo cáo Excel
+  - name: Settings
+    description: Cài đặt chấm công, ngày lễ, pháp lý công ty
+
+paths:
+  /attendance:
+    get:
+      tags: [Attendance]
+      summary: Tổng hợp công theo tháng
+      description: >
+        Danh sách nhân viên có dữ liệu công trong tháng, kèm tổng công/nghỉ/đi muộn.
+        Thiếu `month` thì mặc định tháng hiện tại.
+      parameters:
+        - $ref: '#/components/parameters/MonthQuery'
+      responses:
+        '200':
+          description: Danh sách tổng hợp công
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AttendanceSummaryRow' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /attendance/matrix:
+    get:
+      tags: [Attendance]
+      summary: Ma trận chấm công theo tháng
+      description: Trả days (jsonb mã công theo ngày) + công nợ + thừa/thiếu của từng NV.
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema: { type: string, example: "2026-11" }
+      responses:
+        '200':
+          description: Ma trận chấm công
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AttendanceMatrixRow' }
+        '400':
+          description: Thiếu tham số month
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu tham số month" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /attendance/init:
+    post:
+      tags: [Attendance]
+      summary: Khởi tạo bảng công tháng mới
+      description: Tạo mặc định 'X' cho T2–T7 (Chủ nhật trống) cho mọi NV đang làm việc.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month: { type: string, example: "2026-11" }
+      responses:
+        '200':
+          description: Kết quả khởi tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created: { type: integer, example: 42 }
+                  month: { type: string, example: "2026-11" }
+        '400':
+          description: Thiếu month
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu month" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /attendance/bulk:
+    put:
+      tags: [Attendance]
+      summary: Lưu chấm công nhiều nhân viên cùng lúc
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month: { type: string, example: "2026-11" }
+                records:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      employee_code: { type: string, example: "OZO001" }
+                      days:
+                        type: object
+                        additionalProperties: { type: string }
+                        example: { "2026-11-03": "X", "2026-11-04": "P" }
+      responses:
+        '200':
+          description: Số bản ghi đã lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: integer, example: 42 }
+        '400':
+          description: Thiếu month
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu month" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /attendance/{code}:
+    get:
+      tags: [Attendance]
+      summary: Chi tiết bản ghi công tháng của 1 nhân viên
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, example: "OZO001" }
+        - $ref: '#/components/parameters/MonthQuery'
+      responses:
+        '200':
+          description: Mảng bản ghi attendance_records của NV
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AttendanceRecord' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/ping:
+    get:
+      tags: [Device]
+      summary: Kiểm tra kết nối máy chấm công ZK
+      responses:
+        '200':
+          description: Thông tin thiết bị
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sn: { type: string, example: "ZK123456" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/match:
+    get:
+      tags: [Device]
+      summary: Bảng gợi ý ghép mã máy (enroll_id) với nhân viên
+      responses:
+        '200':
+          description: Bảng ghép + gợi ý theo tên
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  machine_count: { type: integer }
+                  web_count: { type: integer }
+                  mapped: { type: integer }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        enroll_id: { type: string }
+                        machine_name: { type: string }
+                        punch_count: { type: integer }
+                        last_seen: { type: string }
+                        matched_code: { type: string, nullable: true }
+                        suggestion:
+                          type: object
+                          nullable: true
+                          properties:
+                            employee_code: { type: string }
+                            full_name: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Device]
+      summary: Lưu ghép mã máy -> nhân viên
+      description: enroll_id null/rỗng nghĩa là gỡ ghép.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pairs:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      employee_code: { type: string, example: "OZO001" }
+                      enroll_id: { type: integer, nullable: true, example: 17 }
+      responses:
+        '200':
+          description: Số ghép đã lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  saved: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/sync:
+    post:
+      tags: [Device]
+      summary: Đồng bộ log chấm công từ máy -> tính công
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fromMonth: { type: string, example: "2026-11" }
+                full: { type: boolean, description: "Kéo lại toàn bộ từ đầu tháng (tính lại)", example: false }
+      responses:
+        '200':
+          description: Kết quả đồng bộ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  newLogs: { type: integer }
+                  days: { type: integer }
+                  unmatched:
+                    type: array
+                    items: { type: string }
+                  failed:
+                    type: array
+                    items: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503':
+          description: Không gọi được employee-service (hạ tầng)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /device/daily:
+    get:
+      tags: [Device]
+      summary: Bảng giờ chấm công chi tiết (theo tháng hoặc khoảng ngày)
+      parameters:
+        - name: month
+          in: query
+          schema: { type: string, example: "2026-11" }
+        - name: from
+          in: query
+          schema: { type: string, format: date, example: "2026-11-01" }
+        - name: to
+          in: query
+          schema: { type: string, format: date, example: "2026-11-30" }
+      responses:
+        '200':
+          description: Danh sách ngày chi tiết
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DailyRow' }
+        '400':
+          description: Thiếu month hoặc from/to
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu month hoặc from/to" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Device]
+      summary: Admin sửa tay 1 ngày công
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_code, work_date]
+              properties:
+                employee_code: { type: string, example: "OZO001" }
+                work_date: { type: string, format: date, example: "2026-11-03" }
+                check_in: { type: string, example: "08:00" }
+                check_out: { type: string, example: "17:00" }
+                status: { type: string, example: "X" }
+                diff_minutes: { type: integer, nullable: true }
+                note: { type: string }
+      responses:
+        '200':
+          description: Kết quả sửa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  reason: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/lark-status:
+    get:
+      tags: [Device]
+      summary: Trạng thái kết nối Lark + số NV đã map lark_user_id
+      responses:
+        '200':
+          description: Trạng thái Lark
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configured: { type: boolean }
+                  connected: { type: boolean }
+                  resolved: { type: integer }
+                  error: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/timesheet-report:
+    get:
+      tags: [Device]
+      summary: Tải Excel báo cáo chấm công (template Up Lark)
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema: { type: string, example: "2026-11" }
+        - name: deadline
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: File Excel (.xlsx)
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '400':
+          description: Thiếu month
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu month" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/payroll-report:
+    get:
+      tags: [Device]
+      summary: Tải Excel BM Chấm công (Chấm công / Đi muộn / Dữ liệu máy)
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema: { type: string, example: "2026-11" }
+      responses:
+        '200':
+          description: File Excel (.xlsx)
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        '400':
+          description: Thiếu month
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "Thiếu month" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /device/import-timesheet:
+    post:
+      tags: [Device]
+      summary: Import file chấm công tháng (mẫu Up Lark)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                month: { type: string, example: "2026-11" }
+      responses:
+        '200':
+          description: Kết quả import
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: Chưa chọn file hoặc thiếu tháng
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                noFile: { value: { error: "Chưa chọn file" } }
+                noMonth: { value: { error: "Thiếu tháng" } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /settings/attendance:
+    get:
+      tags: [Settings]
+      summary: Lấy cấu hình chấm công (giờ ca, mốc muộn, nghỉ trưa...)
+      responses:
+        '200':
+          description: Cấu hình chấm công
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Settings]
+      summary: Lưu cấu hình chấm công
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Cấu hình đã lưu
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /settings/holidays:
+    get:
+      tags: [Settings]
+      summary: Danh sách ngày lễ theo năm
+      parameters:
+        - name: year
+          in: query
+          schema: { type: string, example: "2026" }
+      responses:
+        '200':
+          description: Danh sách ngày lễ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    date: { type: string, format: date, example: "2026-09-02" }
+                    name: { type: string, example: "Quốc khánh" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Settings]
+      summary: Lưu danh sách ngày lễ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                year: { type: string, example: "2026" }
+                holidays:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      date: { type: string, format: date }
+                      name: { type: string }
+      responses:
+        '200':
+          description: Kết quả lưu
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /settings/company-legal:
+    get:
+      tags: [Settings]
+      summary: Thông tin pháp lý công ty
+      responses:
+        '200':
+          description: Thông tin pháp lý
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Settings]
+      summary: Lưu thông tin pháp lý công ty
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Thông tin đã lưu
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    MonthQuery:
+      name: month
+      in: query
+      required: false
+      schema: { type: string, example: "2026-11" }
+      description: Tháng YYYY-MM (mặc định tháng hiện tại nếu bỏ trống)
+
+  responses:
+    Unauthorized:
+      description: Chưa đăng nhập hoặc phiên hết hạn
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            noToken: { value: { error: "Chua dang nhap" } }
+            expired: { value: { error: "Phien dang nhap het han" } }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        errors:
+          type: array
+          items: { type: string }
+    AttendanceSummaryRow:
+      type: object
+      properties:
+        id: { type: string, example: "OZO001" }
+        employee_code: { type: string, example: "OZO001" }
+        full_name: { type: string }
+        position: { type: string, nullable: true }
+        department: { type: string, nullable: true }
+        company: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+        total_work_days: { type: number }
+        total_leave_days: { type: number }
+        unpaid_leave_days: { type: number }
+        late_days: { type: integer }
+        meal_days: { type: number }
+        total_paid_days: { type: number }
+    AttendanceMatrixRow:
+      type: object
+      properties:
+        employee_code: { type: string }
+        full_name: { type: string }
+        department: { type: string, nullable: true }
+        company: { type: string, nullable: true }
+        probation_end_date: { type: string, format: date, nullable: true }
+        auto_attendance: { type: boolean }
+        days:
+          type: object
+          additionalProperties: { type: string }
+          example: { "2026-11-03": "X", "2026-11-04": "P" }
+        input_based: { type: boolean }
+        debt_before: { type: number }
+        diff_minutes: { type: integer }
+        month: { type: string }
+    AttendanceRecord:
+      type: object
+      properties:
+        employee_code: { type: string }
+        month: { type: string, example: "2026-11" }
+        days:
+          type: object
+          additionalProperties: { type: string }
+        diff_adjust: { type: integer, nullable: true }
+    DailyRow:
+      type: object
+      properties:
+        employee_code: { type: string }
+        work_date: { type: string, format: date }
+        check_in: { type: string, nullable: true }
+        check_out: { type: string, nullable: true }
+        worked_minutes: { type: integer, nullable: true }
+        diff_minutes: { type: integer, nullable: true }
+        late: { type: boolean }
+        status: { type: string, nullable: true }
+        source: { type: string, example: "device" }
+        note: { type: string, nullable: true }
+        punches:
+          type: array
+          items: { type: string }
+        full_name: { type: string }
+        department: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
