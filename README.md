@@ -1,0 +1,85 @@
+# HCNS Microservices
+
+Hệ thống Quản lý Nhân sự – Chấm công – Nghỉ phép – Tính lương (Demo HCNS),
+tách từ monolith (1 backend + 1 Postgres) thành **kiến trúc microservices**:
+API Gateway + 4 service nghiệp vụ độc lập, mỗi service một Postgres riêng, đóng gói Docker.
+
+## Chạy toàn hệ thống (1 lệnh)
+
+```bash
+docker compose up --build
+```
+
+Chờ các service `healthy` (lần đầu build ~1–3 phút), rồi mở:
+
+- **Web (React):** http://localhost:5173
+- **API Gateway:** http://localhost:8080/api  (health: http://localhost:8080/api/health)
+
+Đăng nhập demo: **admin@demo.local / admin123**
+
+Tắt: `docker compose down` (thêm `-v` để xoá luôn dữ liệu DB).
+
+## Kiến trúc
+
+```
+Web (React)  ──►  API Gateway (8080)  ──►  employee-service   (4001) ──► db_employee
+                   JWT, định tuyến,        attendance-service (4002) ──► db_attendance
+                   timeout, breaker        leave-service      (4003) ──► db_leave
+                                           payroll-service    (4004) ──► db_payroll
+```
+
+| Thành phần | Cổng | DB riêng | Trách nhiệm |
+|---|---|---|---|
+| **api-gateway** | 8080 | – | Điểm vào duy nhất; xác thực JWT; định tuyến; timeout + circuit breaker; phân biệt 503/504 |
+| **employee-service** | 4001 | db_employee | Hồ sơ NV, hợp đồng, phòng ban, tài khoản, **đăng nhập (phát JWT)**, file |
+| **attendance-service** | 4002 | db_attendance | Chấm công, đồng bộ máy, bảng công, nghỉ lễ, cấu hình giờ |
+| **leave-service** | 4003 | db_leave | Quỹ phép, đơn nghỉ, phê duyệt, webhook Lark |
+| **payroll-service** | 4004 | db_payroll | Tính lương, bảng lương, điều chỉnh, KPI, dashboard |
+
+Dữ liệu các service chỉ trao đổi qua **HTTP nội bộ** (`/internal/*`), không truy vấn chéo DB.
+Chi tiết hợp đồng: [`docs/INTERNAL-API.md`](docs/INTERNAL-API.md).
+
+## Độ tin cậy & xử lý lỗi
+
+- Mọi lời gọi liên service có **timeout** (`SVC_TIMEOUT_MS=3000`) và **retry** có backoff (`SVC_RETRIES=2`).
+- Phân biệt **lỗi nghiệp vụ 4xx** (không retry) với **lỗi hạ tầng 503/504** (retry / báo rõ).
+- Mỗi service có `GET /health` (kiểm tra kết nối DB); Gateway có `GET /api/health` tổng hợp.
+- Gateway có **circuit breaker** đơn giản: service lỗi liên tục sẽ bị ngắt tạm, trả 503 ngay.
+- Địa chỉ service lấy từ **biến môi trường** (không hard-code).
+
+## Kiểm thử
+
+- **Postman:** import `postman/HCNS-Microservices.postman_collection.json` (14 request: thành công + lỗi 401/404/409). Chạy "2. Đăng nhập" trước để lấy token.
+- **Kịch bản lỗi hạ tầng:**
+  - Windows: `powershell -ExecutionPolicy Bypass -File scripts\test-error-scenarios.ps1`
+  - Bash: `bash scripts/test-error-scenarios.sh`
+  - Tự động: tắt attendance-service → gọi API → quan sát 503/504 nhanh; treo leave-service → quan sát 504 timeout; rồi so với lúc bình thường.
+
+## Cấu trúc thư mục
+
+```
+hcn-micro/
+├─ docker-compose.yml          # 4 Postgres + 4 service + gateway + web
+├─ gateway/                     # API Gateway (Express + http-proxy-middleware)
+├─ services/
+│  ├─ employee-service/         #   src/ (lib, routes, services, controllers) + db/init.sql
+│  ├─ attendance-service/
+│  ├─ leave-service/
+│  └─ payroll-service/
+├─ web/                         # React (Vite) + nginx
+├─ postman/                     # bộ test API
+├─ scripts/                     # kịch bản lỗi
+└─ docs/INTERNAL-API.md         # hợp đồng API nội bộ
+```
+
+Mỗi service có thư viện dùng chung `src/lib/`: `db.js` (pg), `http.js` (gọi liên service),
+`auth.js` (JWT), `errorHandler.js`, `createApp.js`.
+
+## Dữ liệu
+
+Mỗi DB tự nạp theo thứ tự khi chạy lần đầu:
+- `db/init.sql` — **chỉ schema** (CREATE TABLE/constraint/trigger), đã gỡ dữ liệu thật của công ty.
+- `db/seed-fake.sql` — **dữ liệu FAKE** để demo (18 nhân viên mẫu, 6 phòng ban, bảng công/lương giả).
+- `seed-admin.sql` (riêng employee) — tài khoản admin demo.
+
+> Toàn bộ dữ liệu là **giả lập**, không chứa thông tin thật của bất kỳ cá nhân/công ty nào.
