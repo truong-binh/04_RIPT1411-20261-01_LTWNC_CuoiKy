@@ -83,3 +83,13 @@ Mỗi DB tự nạp theo thứ tự khi chạy lần đầu:
 - `seed-admin.sql` (riêng employee) — tài khoản admin demo.
 
 > Toàn bộ dữ liệu là **giả lập**, không chứa thông tin thật của bất kỳ cá nhân/công ty nào.
+
+## Nhóm thực hiện
+
+| Thành viên | GitHub | Phụ trách |
+| --- | --- | --- |
+| Nguyễn Quốc Việt | [@convitkeusao](https://github.com/convitkeusao) | API Gateway, giao diện web, tích hợp hệ thống |
+| Trương Ái Bình | [@truong-binh](https://github.com/truong-binh) | Service `employee` |
+| Dương Tuấn Kiệt | [@kietduong09](https://github.com/kietduong09) | Service `attendance` |
+| Cao Đắc Duy | [@caodacduy](https://github.com/caodacduy) | Service `leave` |
+| Đoàn Ngọc Thắng | [@kophaiezio](https://github.com/kophaiezio) | Service `payroll` |
