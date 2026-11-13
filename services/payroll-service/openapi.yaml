@@ -174,6 +174,26 @@ paths:
         "200": { description: Đã xóa, content: { application/json: { schema: { type: object } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/ForbiddenPreparer" }
+  /payroll/kpi-import:
+    post:
+      tags: [payroll]
+      summary: Import KPI từ file Excel cho một tháng
+      description: Chỉ vai trò `preparer` (hoặc `admin`) được import. Gửi dạng multipart/form-data.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [month, file]
+              properties:
+                month: { type: string, example: "2026-01" }
+                file: { type: string, format: binary, description: File Excel bảng KPI }
+      responses:
+        "200": { description: Kết quả import, content: { application/json: { schema: { type: object } } } }
+        "400": { description: Thiếu tháng hoặc file, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Tài khoản không có quyền thực hiện thao tác này }
   /payroll/kpi-imports:
     get:
       tags: [payroll]

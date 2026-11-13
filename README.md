@@ -82,6 +82,21 @@ Mã nguồn: `src/services/attendanceCredit.js`, `src/services/timesheet.service
 
 Mã nguồn: `src/services/leave.service.js`, `src/services/approval.service.js`.
 
+### 4. Kỳ lương — payroll-service
+
+- **Không tính được lương khi tháng đó chưa có dữ liệu chấm công** →
+  `400 "Chưa có dữ liệu chấm công tháng … — hãy chấm công trước khi tính lương"`.
+- **Vòng đời kỳ lương:** `draft → submitted → reviewed → approved`.
+  Trả lại (`reject`) và mở khoá kỳ đã duyệt (`unlock`) đều đưa về `draft` và **bắt buộc ghi lý do**.
+- **Phân quyền theo từng bước:** `preparer` gửi duyệt · `reviewer` kiểm tra · `approver` duyệt
+  (`admin` làm được mọi bước). Gọi sai vai trò → `403`.
+- Chuyển trạng thái **sai thứ tự** → `400` (ví dụ duyệt một kỳ còn ở `draft`).
+  Kỳ đã `reviewed` thì `reviewer` không tự trả lại được — phải do `approver`.
+- Gửi duyệt khi **chưa chốt bảng lương** tháng đó → `400`.
+- Mọi lần chuyển trạng thái đều ghi `payroll_period_logs` (ai, thao tác, lý do, lúc nào).
+
+Mã nguồn: `src/services/payrollConfig.service.js`, `src/services/payroll.service.js`.
+
 ## Độ tin cậy & xử lý lỗi
 
 - Mọi lời gọi liên service có **timeout** (`SVC_TIMEOUT_MS=3000`) và **retry** có backoff (`SVC_RETRIES=2`).
