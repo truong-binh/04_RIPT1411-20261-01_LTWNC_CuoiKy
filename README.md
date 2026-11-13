@@ -69,6 +69,19 @@ Mã nguồn: `src/services/employee.service.js`, `src/services/auth.service.js`,
 
 Mã nguồn: `src/services/attendanceCredit.js`, `src/services/timesheet.service.js`.
 
+### 3. Quỹ phép năm — leave-service
+
+- Công thức: **`remaining = entitled + adjusted − used`**, với `entitled` mặc định **12 ngày/năm**.
+- **Tích luỹ phép:** nhân viên chính thức được **+1 ngày/tháng**, tối đa **12 ngày/năm**;
+  `adjusted` là phần điều chỉnh tay của HR và luôn được giữ nguyên khi tích luỹ lại.
+- `used` **không lưu trong db_leave** mà lấy từ attendance-service qua
+  `GET /internal/leave-usage` (quy đổi `P` = 1 ngày, `P/2` = 0,5 ngày).
+  Bảng công là **nguồn sự thật duy nhất** về số phép đã dùng — tránh hai service ghi lệch nhau.
+- Phiếu nghỉ duyệt trên Lark chỉ được ghi nhận khi attendance-service xác nhận đã ghi bảng công;
+  nếu attendance lỗi thì phiếu **không** bị đánh dấu đã xử lý để lần đồng bộ sau tự thử lại.
+
+Mã nguồn: `src/services/leave.service.js`, `src/services/approval.service.js`.
+
 ## Độ tin cậy & xử lý lỗi
 
 - Mọi lời gọi liên service có **timeout** (`SVC_TIMEOUT_MS=3000`) và **retry** có backoff (`SVC_RETRIES=2`).
