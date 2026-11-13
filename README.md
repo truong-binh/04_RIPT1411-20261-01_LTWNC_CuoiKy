@@ -56,6 +56,19 @@ theo định dạng lỗi thống nhất `{ "error": "..." }` (xem `src/lib/erro
 
 Mã nguồn: `src/services/employee.service.js`, `src/services/auth.service.js`, `src/services/file.service.js`.
 
+### 2. Chấm công — attendance-service
+
+- Mỗi ngày công ghi bằng **mã công**: `X` đi làm · `P` phép năm · `KL` nghỉ không lương ·
+  `CT` công tác · `L` nghỉ lễ · `NB` nghỉ nợ · `LB` làm bù.
+- Hậu tố `/2` nghĩa là **nửa buổi (0,5 công)**; ghép hai nửa buổi bằng dấu `+`.
+  Ví dụ `P/2+X/2` = nửa ngày phép + nửa ngày làm = **1 công**.
+- **Công được tính lương:** `paid = X + P + CT + L + NB`. Trong đó:
+  - `KL` (nghỉ không lương) **không** tính lương;
+  - `LB` (làm bù) **không** tính lương vì đã trả ở `NB`, nhưng **vẫn** được phụ cấp và ăn ca.
+- Mọi thay đổi bảng công đều ghi lại để `payroll-service` lấy qua `GET /internal/records`.
+
+Mã nguồn: `src/services/attendanceCredit.js`, `src/services/timesheet.service.js`.
+
 ## Độ tin cậy & xử lý lỗi
 
 - Mọi lời gọi liên service có **timeout** (`SVC_TIMEOUT_MS=3000`) và **retry** có backoff (`SVC_RETRIES=2`).
