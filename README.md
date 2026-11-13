@@ -39,6 +39,23 @@ Web (React)  ──►  API Gateway (8080)  ──►  employee-service   (4001)
 Dữ liệu các service chỉ trao đổi qua **HTTP nội bộ** (`/internal/*`), không truy vấn chéo DB.
 Chi tiết hợp đồng: [`docs/INTERNAL-API.md`](docs/INTERNAL-API.md).
 
+## Quy tắc nghiệp vụ
+
+Các quy tắc dưới đây được kiểm tra **ở phía server**; vi phạm trả **4xx kèm thông báo tiếng Việt**
+theo định dạng lỗi thống nhất `{ "error": "..." }` (xem `src/lib/errorHandler.js` của mỗi service).
+
+### 1. Hồ sơ nhân viên & tài khoản — employee-service
+
+- **Mã nhân viên là duy nhất.** Tạo trùng mã → `400 "Mã nhân viên đã tồn tại"`.
+- **Đổi mã sang mã đã tồn tại thì không ghi đè:** giao dịch `ROLLBACK` và báo *"đã tồn tại (cần gộp)"*,
+  tránh làm mất hồ sơ của nhân viên cũ.
+- **Tài khoản đăng nhập:** email là duy nhất, mật khẩu tối thiểu **6 ký tự**, vai trò phải thuộc danh
+  sách hợp lệ — vi phạm trả `400`.
+- **Chỉ `admin`** được tạo/sửa/xoá tài khoản → `403` (`src/lib/auth.js: requireAdmin`).
+- **File đính kèm tối đa 20MB** → `400`.
+
+Mã nguồn: `src/services/employee.service.js`, `src/services/auth.service.js`, `src/services/file.service.js`.
+
 ## Độ tin cậy & xử lý lỗi
 
 - Mọi lời gọi liên service có **timeout** (`SVC_TIMEOUT_MS=3000`) và **retry** có backoff (`SVC_RETRIES=2`).
