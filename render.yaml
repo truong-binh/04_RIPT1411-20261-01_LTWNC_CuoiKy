@@ -1,0 +1,181 @@
+# Render Blueprint — deploy toàn hệ thống HCNS lên Render (free tier).
+#
+# CÁCH DÙNG: Render Dashboard → New → Blueprint → chọn repo này.
+# Render đọc file này và tạo 5 web service (Docker) + 1 static site cho React.
+#
+# LƯU Ý QUAN TRỌNG TRƯỚC KHI DEPLOY:
+#  1. Tên service phải DUY NHẤT trên toàn Render. Nếu "hcns-employee" đã có người dùng,
+#     Render sẽ báo lỗi -> đổi tên ở đây VÀ sửa lại các biến *_URL bên dưới cho khớp.
+#  2. DATABASE_URL của 4 service được đánh dấu sync:false -> Render hỏi khi tạo blueprint.
+#     Lấy từ Neon (4 database riêng), nhớ kèm ?sslmode=require.
+#  3. Free tier chỉ có 750 giờ instance/tháng cho TOÀN tài khoản, chia cho 5 service.
+#     Giữ cả 5 thức 24/7 là không đủ giờ -> chỉ bật keep-alive vào ngày demo.
+
+envVarGroups:
+  # Bí mật dùng chung cho cả 5 service. Render tự sinh giá trị ngẫu nhiên
+  # và mọi service tham chiếu group này đều nhận CÙNG một giá trị.
+  - name: hcns-shared
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEBHOOK_TOKEN
+        generateValue: true
+
+services:
+  # ---------------------------------------------------------------- API Gateway
+  - type: web
+    name: hcns-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./gateway/Dockerfile
+    dockerContext: ./gateway
+    # KHÔNG đặt healthCheckPath: /api/health trả 503 khi có service đang ngủ,
+    # Render sẽ hiểu nhầm là gateway hỏng và restart liên tục.
+    envVars:
+      - fromGroup: hcns-shared
+      - key: EMPLOYEE_URL
+        value: https://hcns-employee.onrender.com
+      - key: ATTENDANCE_URL
+        value: https://hcns-attendance.onrender.com
+      - key: LEAVE_URL
+        value: https://hcns-leave.onrender.com
+      - key: PAYROLL_URL
+        value: https://hcns-payroll.onrender.com
+      # 60s thay vì 12s như bản local: service free ngủ dậy mất ~50s.
+      - key: GATEWAY_TIMEOUT_MS
+        value: "60000"
+      # Ngưỡng breaker nới ra, nếu không cold start sẽ làm mạch mở oan.
+      - key: CB_THRESHOLD
+        value: "10"
+      # Điền URL của hcns-web sau khi deploy xong (https://hcns-web.onrender.com)
+      - key: CORS_ORIGIN
+        sync: false
+
+  # ---------------------------------------------------------- 4 service nghiệp vụ
+  - type: web
+    name: hcns-employee
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/employee-service/Dockerfile
+    dockerContext: ./services/employee-service
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: hcns-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: ""
+      - key: EMPLOYEE_URL
+        value: https://hcns-employee.onrender.com
+      - key: ATTENDANCE_URL
+        value: https://hcns-attendance.onrender.com
+      - key: LEAVE_URL
+        value: https://hcns-leave.onrender.com
+      - key: PAYROLL_URL
+        value: https://hcns-payroll.onrender.com
+      # Service gọi nhau qua Internet (free tier không có private network)
+      # nên timeout phải nới so với 3000ms của bản docker-compose.
+      - key: SVC_TIMEOUT_MS
+        value: "30000"
+      - key: SVC_RETRIES
+        value: "2"
+
+  - type: web
+    name: hcns-attendance
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/attendance-service/Dockerfile
+    dockerContext: ./services/attendance-service
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: hcns-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: ""
+      - key: EMPLOYEE_URL
+        value: https://hcns-employee.onrender.com
+      - key: ATTENDANCE_URL
+        value: https://hcns-attendance.onrender.com
+      - key: LEAVE_URL
+        value: https://hcns-leave.onrender.com
+      - key: PAYROLL_URL
+        value: https://hcns-payroll.onrender.com
+      - key: SVC_TIMEOUT_MS
+        value: "30000"
+      - key: SVC_RETRIES
+        value: "2"
+
+  - type: web
+    name: hcns-leave
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/leave-service/Dockerfile
+    dockerContext: ./services/leave-service
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: hcns-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: ""
+      - key: EMPLOYEE_URL
+        value: https://hcns-employee.onrender.com
+      - key: ATTENDANCE_URL
+        value: https://hcns-attendance.onrender.com
+      - key: LEAVE_URL
+        value: https://hcns-leave.onrender.com
+      - key: PAYROLL_URL
+        value: https://hcns-payroll.onrender.com
+      - key: SVC_TIMEOUT_MS
+        value: "30000"
+      - key: SVC_RETRIES
+        value: "2"
+
+  - type: web
+    name: hcns-payroll
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/payroll-service/Dockerfile
+    dockerContext: ./services/payroll-service
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: hcns-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: ""
+      - key: EMPLOYEE_URL
+        value: https://hcns-employee.onrender.com
+      - key: ATTENDANCE_URL
+        value: https://hcns-attendance.onrender.com
+      - key: LEAVE_URL
+        value: https://hcns-leave.onrender.com
+      - key: PAYROLL_URL
+        value: https://hcns-payroll.onrender.com
+      - key: SVC_TIMEOUT_MS
+        value: "30000"
+      - key: SVC_RETRIES
+        value: "2"
+
+  # ------------------------------------------------------ Web React (static site)
+  # Static site KHÔNG ngủ và KHÔNG tốn giờ instance -> luôn mở được ngay.
+  - type: web
+    name: hcns-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      # Vite nhúng biến này vào bundle lúc BUILD. Đổi giá trị -> phải build lại.
+      - key: VITE_API_URL
+        value: https://hcns-gateway.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

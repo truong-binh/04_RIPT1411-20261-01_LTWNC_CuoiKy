@@ -80,6 +80,29 @@ app.get('/api/health', async (req, res) => {
   res.status(allOk ? 200 : 503).json(out);
 });
 
+// ---- Keep-alive cho hosting free (Render…) ----
+// Gọi /health của cả 4 service để đánh thức chúng, nhưng LUÔN trả 200 để dịch vụ
+// cron bên ngoài (cron-job.org, UptimeRobot…) không báo động giả.
+// Khác với /api/health: endpoint kia trả 503 khi có service chết — dùng để chấm điểm
+// độ tin cậy, không dùng để ping định kỳ.
+app.get('/api/keepalive', async (req, res) => {
+  const services = {};
+  await Promise.all(Object.entries(TARGETS).map(async ([name, base]) => {
+    const t0 = Date.now();
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 60000); // chờ lâu: service ngủ dậy mất ~50s
+      const r = await fetch(base.replace(/\/$/, '') + '/health', { signal: ctrl.signal });
+      clearTimeout(timer);
+      services[name] = { status: r.ok ? 'ok' : 'down', ms: Date.now() - t0 };
+    } catch (e) {
+      services[name] = { status: 'down', ms: Date.now() - t0, error: e.name };
+    }
+  }));
+  const awake = Object.values(services).filter((s) => s.status === 'ok').length;
+  res.status(200).json({ ok: true, awake: `${awake}/4`, services, at: new Date().toISOString() });
+});
+
 // ---- Mạch chính: mọi /api/* ----
 // Mount tại '/api' nên req.url/req.path bên trong đã bỏ '/api' -> forward thẳng tới service.
 app.use('/api',
