@@ -176,6 +176,7 @@ export default function EmployeeForm() {
   })();
 
   const [form, setForm] = useState(EMPTY);
+  const [loading, setLoading] = useState(isEdit);
   const [codeTouched, setCodeTouched] = useState(false);
   const [managerTouched, setManagerTouched] = useState(false);
   const [insuranceTouched, setInsuranceTouched] = useState(false);
@@ -238,7 +239,6 @@ export default function EmployeeForm() {
   const setContract = (i, field, val) => setContracts((c) => c.map((r, idx) => (idx === i ? { ...r, [field]: val } : r)));
   const removeContract = (i) => setContracts((c) => c.filter((_, idx) => idx !== i));
   const isCTV = form.employee_type === 'ctv' || form.employee_type === 'intern';
-  const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
