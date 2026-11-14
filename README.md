@@ -84,8 +84,9 @@ Mã nguồn: `src/services/leave.service.js`, `src/services/approval.service.js`
 
 ### 4. Kỳ lương — payroll-service
 
-- **Không tính được lương khi tháng đó chưa có dữ liệu chấm công** →
+- **Chốt bảng lương (`POST /payroll/compute`) bị từ chối khi tháng đó chưa có dữ liệu chấm công** →
   `400 "Chưa có dữ liệu chấm công tháng … — hãy chấm công trước khi tính lương"`.
+  Riêng `GET /payroll/preview` vẫn xem trước được vì chỉ tính nháp, không ghi dữ liệu.
 - **Vòng đời kỳ lương:** `draft → submitted → reviewed → approved`.
   Trả lại (`reject`) và mở khoá kỳ đã duyệt (`unlock`) đều đưa về `draft` và **bắt buộc ghi lý do**.
 - **Phân quyền theo từng bước:** `preparer` gửi duyệt · `reviewer` kiểm tra · `approver` duyệt

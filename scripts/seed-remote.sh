@@ -32,8 +32,8 @@ load() {           # $1 = tên service, $2 = connection string
   if [ -z "$url" ]; then echo "BỎ QUA $svc — chưa đặt biến môi trường."; return; fi
   echo
   echo "===== $svc ====="
-  # Thứ tự bắt buộc: prelude (hàm trigger) -> init (schema) -> seed-fake -> seed-admin
-  for f in db/prelude.sql "$dir/init.sql" "$dir/seed-fake.sql" "$dir/seed-admin.sql"; do
+  # Thứ tự bắt buộc: prelude (hàm trigger) -> init (schema) -> seed-fake -> seed-demo -> seed-admin
+  for f in db/prelude.sql "$dir/init.sql" "$dir/seed-fake.sql" "$dir/seed-demo.sql" "$dir/seed-admin.sql"; do
     [ -f "$f" ] || continue
     printf '  %-46s' "$f"
     if run_sql "$url" < "$f" >/dev/null 2>/tmp/seed_err; then

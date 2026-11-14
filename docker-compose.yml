@@ -30,6 +30,7 @@ services:
       - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
       - ./services/employee-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./services/employee-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - ./services/employee-service/db/seed-demo.sql:/docker-entrypoint-initdb.d/ya-seed-demo.sql:ro
       - ./services/employee-service/db/seed-admin.sql:/docker-entrypoint-initdb.d/zz-seed-admin.sql:ro
       - pgdata_employee:/var/lib/postgresql/data
     ports: ["5441:5432"]
@@ -41,6 +42,7 @@ services:
       - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
       - ./services/attendance-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./services/attendance-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - ./services/attendance-service/db/seed-demo.sql:/docker-entrypoint-initdb.d/ya-seed-demo.sql:ro
       - pgdata_attendance:/var/lib/postgresql/data
     ports: ["5442:5432"]
 
@@ -51,6 +53,7 @@ services:
       - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
       - ./services/leave-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./services/leave-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - ./services/leave-service/db/seed-demo.sql:/docker-entrypoint-initdb.d/ya-seed-demo.sql:ro
       - pgdata_leave:/var/lib/postgresql/data
     ports: ["5443:5432"]
 
@@ -61,6 +64,7 @@ services:
       - ./db/prelude.sql:/docker-entrypoint-initdb.d/00-prelude.sql:ro
       - ./services/payroll-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./services/payroll-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
+      - ./services/payroll-service/db/seed-demo.sql:/docker-entrypoint-initdb.d/ya-seed-demo.sql:ro
       - pgdata_payroll:/var/lib/postgresql/data
     ports: ["5444:5432"]
 
