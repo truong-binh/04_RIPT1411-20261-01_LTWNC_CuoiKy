@@ -42,7 +42,7 @@ docker compose start attendance-service | Out-Null
 Start-Sleep -Seconds 6
 
 Write-Host "`n===== KỊCH BẢN 2: TREO leave-service (pause) =====" -ForegroundColor Yellow
-Write-Host "(mong đợi: gateway timeout -> 504 sau ~8s thay vì chờ vô hạn)"
+Write-Host "(mong đợi: gateway timeout -> 504 sau ~12s (GATEWAY_TIMEOUT_MS) thay vì chờ vô hạn)"
 docker compose pause leave-service | Out-Null
 Invoke-Measured "gọi /hr/leave khi leave treo" "$BASE/hr/leave?year=2026" $TOKEN
 Write-Host "-> gỡ treo leave-service..."

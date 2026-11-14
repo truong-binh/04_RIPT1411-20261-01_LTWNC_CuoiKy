@@ -24,7 +24,7 @@ measure "matrix khi thiếu attendance" "$BASE/attendance/matrix?month=2026-10" 
 echo "-> bật lại..."; docker compose start attendance-service >/dev/null 2>&1; sleep 6
 
 echo; echo "===== KỊCH BẢN 2: TREO leave-service (pause) ====="
-echo "(mong đợi 504 timeout sau ~8s)"
+echo "(mong đợi 504 timeout sau ~12s (GATEWAY_TIMEOUT_MS))"
 docker compose pause leave-service >/dev/null 2>&1
 measure "gọi /hr/leave khi leave treo" "$BASE/hr/leave?year=2026" "$TOKEN"
 echo "-> gỡ treo..."; docker compose unpause leave-service >/dev/null 2>&1; sleep 4

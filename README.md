@@ -112,6 +112,7 @@ Mã nguồn: `src/services/payrollConfig.service.js`, `src/services/payroll.serv
   - Windows: `powershell -ExecutionPolicy Bypass -File scripts\test-error-scenarios.ps1`
   - Bash: `bash scripts/test-error-scenarios.sh`
   - Tự động: tắt attendance-service → gọi API → quan sát 503/504 nhanh; treo leave-service → quan sát 504 timeout; rồi so với lúc bình thường.
+  - **Số liệu đo thực tế:** [`docs/ket-qua-kich-ban-loi.md`](docs/ket-qua-kich-ban-loi.md) — tắt service → `503` sau 2,6s; treo service → `504` sau 12,0s; đối chứng bình thường `200` trong 0,02–0,21s.
 
 ## Cấu trúc thư mục
 
