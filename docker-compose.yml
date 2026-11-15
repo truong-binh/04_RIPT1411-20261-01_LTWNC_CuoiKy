@@ -43,6 +43,7 @@ services:
       - ./services/attendance-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./services/attendance-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
       - ./services/attendance-service/db/seed-demo.sql:/docker-entrypoint-initdb.d/ya-seed-demo.sql:ro
+      - ./services/attendance-service/db/seed-demo2.sql:/docker-entrypoint-initdb.d/yb-seed-demo2.sql:ro
       - pgdata_attendance:/var/lib/postgresql/data
     ports: ["5442:5432"]
 
@@ -65,6 +66,7 @@ services:
       - ./services/payroll-service/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./services/payroll-service/db/seed-fake.sql:/docker-entrypoint-initdb.d/seed-fake.sql:ro
       - ./services/payroll-service/db/seed-demo.sql:/docker-entrypoint-initdb.d/ya-seed-demo.sql:ro
+      - ./services/payroll-service/db/seed-demo2.sql:/docker-entrypoint-initdb.d/yb-seed-demo2.sql:ro
       - pgdata_payroll:/var/lib/postgresql/data
     ports: ["5444:5432"]
 
