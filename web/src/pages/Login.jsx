@@ -31,7 +31,7 @@ export default function Login() {
       <div className="w-full max-w-sm">
         <div className="bg-white rounded-2xl shadow-2xl p-8">
           <div className="flex flex-col items-center mb-7">
-            <img src="/logo.png" alt="Demo" className="h-12 w-auto mb-3" />
+            <img src="/logo.svg" alt="HRM UNIOFFICE" className="h-12 w-auto mb-3" />
             <h1 className="text-lg font-bold text-ink">Hệ thống quản lý nhân sự</h1>
             <p className="text-xs text-muted mt-1">Đăng nhập để tiếp tục</p>
           </div>
@@ -73,7 +73,7 @@ export default function Login() {
           </form>
         </div>
         <p className="text-center text-[11px] text-white/50 mt-4">
-          Demo HCNS · Liên hệ quản trị viên nếu quên mật khẩu
+          HRM UNIOFFICE · Liên hệ quản trị viên nếu quên mật khẩu
         </p>
       </div>
     </div>

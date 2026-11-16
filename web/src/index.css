@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Thang màu thương hiệu — xanh chàm Feelex (#264186) */
+  /* Thang màu thương hiệu — xanh chàm (#264186) */
   --color-brand-50: #eef2fb;
   --color-brand-100: #d9e1f6;
   --color-brand-200: #b6c5ec;

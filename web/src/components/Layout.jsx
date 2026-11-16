@@ -74,7 +74,7 @@ export default function Layout() {
       ? ['Sửa hồ sơ nhân viên', 'Cập nhật thông tin và cơ cấu lương']
       : pathname.startsWith('/employees/')
         ? ['Hồ sơ nhân viên', 'Thông tin, phiếu lương và chấm công']
-        : ['Demo HCNS', '']);
+        : ['HRM UNIOFFICE', '']);
 
   const isActive = (to) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
 
@@ -84,9 +84,9 @@ export default function Layout() {
         {/* Logo */}
         <div className="px-5 py-5 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <img src="/logo-sidebar.png" alt="Demo" className="h-9 w-auto" />
+            <img src="/logo-sidebar.svg" alt="HRM UNIOFFICE" className="h-9 w-auto" />
             <div>
-              <div className="font-bold text-[15px] leading-tight text-white">HCNS</div>
+              <div className="font-bold text-[15px] leading-tight text-white">HRM UNIOFFICE</div>
               <div className="text-[11px] text-white/50">Quản lý nhân sự</div>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default function Layout() {
         </nav>
 
         <div className="px-5 py-3 border-t border-white/10 text-[10px] text-white/25">
-          Demo HCNS · Develop by Truong Binh
+          HRM UNIOFFICE · Develop by Truong Binh
         </div>
       </aside>
 
