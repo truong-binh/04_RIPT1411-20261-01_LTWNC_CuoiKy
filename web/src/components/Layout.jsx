@@ -84,10 +84,10 @@ export default function Layout() {
         {/* Logo */}
         <div className="px-5 py-5 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <img src="/logo-sidebar.svg" alt="HRM UNIOFFICE" className="h-9 w-auto" />
-            <div>
-              <div className="font-bold text-[15px] leading-tight text-white">HRM UNIOFFICE</div>
-              <div className="text-[11px] text-white/50">Quản lý nhân sự</div>
+            <img src="/logo-sidebar.svg" alt="HRM UNIOFFICE" className="h-9 w-9 shrink-0" />
+            <div className="min-w-0">
+              <div className="font-bold text-[13px] leading-tight text-white whitespace-nowrap">HRM UNIOFFICE</div>
+              <div className="text-[11px] text-white/50 whitespace-nowrap">Quản lý nhân sự</div>
             </div>
           </div>
         </div>
