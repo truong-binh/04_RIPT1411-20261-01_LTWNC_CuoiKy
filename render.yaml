@@ -77,6 +77,9 @@ services:
         value: https://hcns-payroll.onrender.com
       # Service gọi nhau qua Internet (free tier không có private network)
       # nên timeout phải nới so với 3000ms của bản docker-compose.
+      # Dùng cho trang /docs: Swagger UI sẽ gọi thử qua gateway thật
+      - key: PUBLIC_API_URL
+        value: https://hcns-gateway.onrender.com/api
       - key: SVC_TIMEOUT_MS
         value: "30000"
       - key: SVC_RETRIES
@@ -104,6 +107,9 @@ services:
         value: https://hcns-leave.onrender.com
       - key: PAYROLL_URL
         value: https://hcns-payroll.onrender.com
+      # Dùng cho trang /docs: Swagger UI sẽ gọi thử qua gateway thật
+      - key: PUBLIC_API_URL
+        value: https://hcns-gateway.onrender.com/api
       - key: SVC_TIMEOUT_MS
         value: "30000"
       - key: SVC_RETRIES
@@ -131,6 +137,9 @@ services:
         value: https://hcns-leave.onrender.com
       - key: PAYROLL_URL
         value: https://hcns-payroll.onrender.com
+      # Dùng cho trang /docs: Swagger UI sẽ gọi thử qua gateway thật
+      - key: PUBLIC_API_URL
+        value: https://hcns-gateway.onrender.com/api
       - key: SVC_TIMEOUT_MS
         value: "30000"
       - key: SVC_RETRIES
@@ -158,6 +167,9 @@ services:
         value: https://hcns-leave.onrender.com
       - key: PAYROLL_URL
         value: https://hcns-payroll.onrender.com
+      # Dùng cho trang /docs: Swagger UI sẽ gọi thử qua gateway thật
+      - key: PUBLIC_API_URL
+        value: https://hcns-gateway.onrender.com/api
       - key: SVC_TIMEOUT_MS
         value: "30000"
       - key: SVC_RETRIES

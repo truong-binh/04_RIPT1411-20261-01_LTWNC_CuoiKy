@@ -80,6 +80,60 @@ app.get('/api/health', async (req, res) => {
   res.status(allOk ? 200 : 503).json(out);
 });
 
+// ---- Tài liệu API gộp (Swagger UI) ----
+// Gateway không tự sinh tài liệu: nó LẤY LẠI openapi.yaml của từng service rồi
+// phục vụ chung một trang Swagger UI có dropdown chọn service. Làm vậy vì trên
+// docker-compose các service chỉ nghe trong mạng nội bộ (không publish cổng ra
+// ngoài), nên trình duyệt không gọi thẳng /docs của service được.
+app.get('/api/docs/:svc.yaml', async (req, res) => {
+  const base = TARGETS[req.params.svc];
+  if (!base) return res.status(404).json({ error: 'Service khong ton tai' });
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    const r = await fetch(base.replace(/\/$/, '') + '/openapi.yaml', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!r.ok) return res.status(502).json({ error: `Service ${req.params.svc} khong tra ve spec (${r.status})` });
+    res.type('text/yaml; charset=utf-8').send(await r.text());
+  } catch (e) {
+    res.status(503).json({ error: `Khong lay duoc spec tu ${req.params.svc}: ${e.message}` });
+  }
+});
+
+app.get('/api/docs', (req, res) => {
+  const urls = Object.keys(TARGETS).map((n) => `{ name: '${n}-service', url: '/api/docs/${n}.yaml' }`).join(', ');
+  res.type('html').send(`<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCNS - Tai lieu API</title>
+<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+<style>
+ body{margin:0}
+ .hcns-note{font-family:system-ui,sans-serif;max-width:1100px;margin:16px auto 0;padding:12px 16px;
+   background:#eef6ff;border:1px solid #cfe3ff;border-radius:8px;line-height:1.6}
+ .hcns-note code{background:#fff;padding:2px 6px;border-radius:4px}
+</style></head><body>
+<div class="hcns-note">
+  <b>HCNS Microservices</b> — chọn service ở ô <i>Select a definition</i> góc trên.
+  Mọi endpoint đi qua API Gateway và cần JWT: gọi <code>POST /auth/login</code>
+  với <code>admin@demo.local</code> / <code>admin123</code>, copy <code>access_token</code>,
+  bấm <b>Authorize</b> rồi dán vào. Trạng thái: <a href="/api/health">/api/health</a>.
+</div>
+<div id="swagger-ui"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script>
+  SwaggerUIBundle({
+    urls: [${urls}],
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    tryItOutEnabled: true,
+    persistAuthorization: true,
+    docExpansion: 'list',
+  });
+</script>
+</body></html>`);
+});
+
 // ---- Keep-alive cho hosting free (Render…) ----
 // Gọi /health của cả 4 service để đánh thức chúng, nhưng LUÔN trả 200 để dịch vụ
 // cron bên ngoài (cron-job.org, UptimeRobot…) không báo động giả.
