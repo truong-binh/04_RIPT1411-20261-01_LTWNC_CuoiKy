@@ -94,7 +94,13 @@ app.get('/api/docs/:svc.yaml', async (req, res) => {
     const r = await fetch(base.replace(/\/$/, '') + '/openapi.yaml', { signal: ctrl.signal });
     clearTimeout(timer);
     if (!r.ok) return res.status(502).json({ error: `Service ${req.params.svc} khong tra ve spec (${r.status})` });
-    res.type('text/yaml; charset=utf-8').send(await r.text());
+    // Chen server = chinh dia chi gateway dang phuc vu request nay, de nut "Try it out"
+    // luon goi dung noi (localhost khi chay may, onrender.com khi deploy) ma khong
+    // phai cau hinh them bien moi truong.
+    const proto = (req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+    const here = `${proto}://${req.get('host')}/api`;
+    const extra = ['servers:', '  - url: ' + here, '    description: API Gateway (dang dung)'].join('\n');
+    res.type('text/yaml; charset=utf-8').send((await r.text()).replace(/^servers:$/m, extra));
   } catch (e) {
     res.status(503).json({ error: `Khong lay duoc spec tu ${req.params.svc}: ${e.message}` });
   }
