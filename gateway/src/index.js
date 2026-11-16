@@ -145,19 +145,37 @@ app.get('/api/docs', (req, res) => {
 // cron bên ngoài (cron-job.org, UptimeRobot…) không báo động giả.
 // Khác với /api/health: endpoint kia trả 503 khi có service chết — dùng để chấm điểm
 // độ tin cậy, không dùng để ping định kỳ.
+// Hosting free (Render) KHÔNG giữ request chờ service ngủ dậy: nó trả lỗi ngay cho
+// request đầu tiên rồi mới khởi động instance ở nền. Vì vậy phải THỬ LẠI nhiều lần
+// thì một lần gọi /api/keepalive mới chắc chắn đánh thức đủ 4 service.
+const KA_TRIES = Number(process.env.KEEPALIVE_TRIES) || 8;
+const KA_GAP = Number(process.env.KEEPALIVE_GAP_MS) || 6000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 app.get('/api/keepalive', async (req, res) => {
   const services = {};
   await Promise.all(Object.entries(TARGETS).map(async ([name, base]) => {
     const t0 = Date.now();
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 60000); // chờ lâu: service ngủ dậy mất ~50s
-      const r = await fetch(base.replace(/\/$/, '') + '/health', { signal: ctrl.signal });
-      clearTimeout(timer);
-      services[name] = { status: r.ok ? 'ok' : 'down', ms: Date.now() - t0 };
-    } catch (e) {
-      services[name] = { status: 'down', ms: Date.now() - t0, error: e.name };
+    let tries = 0;
+    let last = null;
+    for (let i = 0; i < KA_TRIES; i++) {
+      tries = i + 1;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        const r = await fetch(base.replace(/\/$/, '') + '/health', { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (r.ok) {
+          services[name] = { status: 'ok', ms: Date.now() - t0, tries };
+          return;
+        }
+        last = 'HTTP ' + r.status;
+      } catch (e) {
+        last = e.name;
+      }
+      if (i < KA_TRIES - 1) await sleep(KA_GAP);
     }
+    services[name] = { status: 'down', ms: Date.now() - t0, tries, error: last };
   }));
   const awake = Object.values(services).filter((s) => s.status === 'ok').length;
   res.status(200).json({ ok: true, awake: `${awake}/4`, services, at: new Date().toISOString() });
