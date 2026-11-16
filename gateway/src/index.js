@@ -145,11 +145,16 @@ app.get('/api/docs', (req, res) => {
 // cron bên ngoài (cron-job.org, UptimeRobot…) không báo động giả.
 // Khác với /api/health: endpoint kia trả 503 khi có service chết — dùng để chấm điểm
 // độ tin cậy, không dùng để ping định kỳ.
-// Hosting free (Render) KHÔNG giữ request chờ service ngủ dậy: nó trả lỗi ngay cho
-// request đầu tiên rồi mới khởi động instance ở nền. Vì vậy phải THỬ LẠI nhiều lần
-// thì một lần gọi /api/keepalive mới chắc chắn đánh thức đủ 4 service.
-const KA_TRIES = Number(process.env.KEEPALIVE_TRIES) || 8;
-const KA_GAP = Number(process.env.KEEPALIVE_GAP_MS) || 6000;
+// LƯU Ý (đã đo thực tế trên Render free):
+// Request đi TỪ BÊN NGOÀI vào một service đang ngủ sẽ được Render giữ lại ~13-18s rồi
+// trả 200 sau khi instance khởi động xong. Nhưng request đi TỪ SERVICE NÀY SANG SERVICE
+// KHÁC bên trong Render thì bị trả lỗi ngay (~100ms) và KHÔNG kích hoạt đánh thức.
+// => Endpoint này chỉ dùng để BÁO TRẠNG THÁI và giữ cho gateway khỏi ngủ.
+//    Muốn đánh thức cả 4 service thì phải gọi từ trình duyệt: mở /wake.html trên web,
+//    hoặc tạo cron riêng cho từng URL service (xem README).
+// Vì vậy chỉ thử lại vài lần ngắn, không chờ lâu vô ích.
+const KA_TRIES = Number(process.env.KEEPALIVE_TRIES) || 3;
+const KA_GAP = Number(process.env.KEEPALIVE_GAP_MS) || 2000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 app.get('/api/keepalive', async (req, res) => {

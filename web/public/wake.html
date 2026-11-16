@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đánh thức hệ thống — HRM UNIOFFICE</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+         max-width: 620px; margin: 40px auto; padding: 0 18px; line-height: 1.6; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #666; font-size: 13px; margin-bottom: 22px; }
+  ul { list-style: none; padding: 0; margin: 0 0 20px; }
+  li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 8px;
+       border: 1px solid #d9d9e3; border-radius: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #c9ccd4; flex: none; }
+  .dot.ok { background: #16a34a; }
+  .dot.err { background: #dc2626; }
+  .dot.wait { background: #f59e0b; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25 } }
+  .name { font-weight: 600; flex: 1; }
+  .meta { font-size: 12px; color: #666; font-variant-numeric: tabular-nums; }
+  .banner { padding: 14px 16px; border-radius: 10px; font-weight: 600; margin-bottom: 22px; }
+  .run { background: #fef3c7; color: #92400e; }
+  .done { background: #dcfce7; color: #166534; }
+  .fail { background: #fee2e2; color: #991b1b; }
+  a.btn { display: inline-block; padding: 10px 18px; border-radius: 9px; background: #264186;
+          color: #fff; text-decoration: none; font-weight: 600; }
+  button { padding: 10px 18px; border-radius: 9px; border: 1px solid #d9d9e3;
+           background: #fff; font-weight: 600; cursor: pointer; }
+  code { background: #f1f1f4; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+  <h1>Đánh thức hệ thống</h1>
+  <div class="sub">
+    Hosting free cho service ngủ sau 15 phút không dùng. Trang này gọi thẳng từng service
+    <b>từ trình duyệt</b> để đánh thức — chạy trước khi demo khoảng 1 phút.
+  </div>
+
+  <div id="banner" class="banner run">Đang đánh thức… lần đầu có thể mất 30–60 giây</div>
+  <ul id="list"></ul>
+
+  <p>
+    <a class="btn" id="go" href="/">Vào hệ thống</a>
+    &nbsp;
+    <button onclick="location.reload()">Chạy lại</button>
+  </p>
+
+  <p class="sub">
+    Gọi trực tiếp từ trình duyệt là cách duy nhất chắc chắn: request từ service này sang
+    service khác bên trong Render <b>không</b> kích hoạt đánh thức.
+    Trạng thái tổng hợp xem tại <code>/api/health</code>.
+  </p>
+
+<script>
+// Đánh thức bằng cách gọi /health của từng service. Mỗi service thử lại tới khi 'ok'
+// hoặc hết số lần; Render giữ request lại trong lúc khởi động nên mỗi lần gọi có thể
+// mất 10-20 giây — đó là hành vi bình thường, không phải treo.
+const TARGETS = [
+  { name: 'api-gateway',        url: 'https://hcns-gateway.onrender.com/api/health' },
+  { name: 'employee-service',   url: 'https://hcns-employee.onrender.com/health' },
+  { name: 'attendance-service', url: 'https://hcns-attendance.onrender.com/health' },
+  { name: 'leave-service',      url: 'https://hcns-leave.onrender.com/health' },
+  { name: 'payroll-service',    url: 'https://hcns-payroll.onrender.com/health' },
+];
+const TRIES = 10;
+const GAP = 3000;
+
+const list = document.getElementById('list');
+const banner = document.getElementById('banner');
+const rows = TARGETS.map((t) => {
+  const li = document.createElement('li');
+  li.innerHTML = '<span class="dot wait"></span><span class="name"></span><span class="meta">đang gọi…</span>';
+  li.querySelector('.name').textContent = t.name;
+  list.appendChild(li);
+  return { dot: li.querySelector('.dot'), meta: li.querySelector('.meta') };
+});
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function wake(t, row) {
+  const t0 = Date.now();
+  for (let i = 1; i <= TRIES; i++) {
+    row.meta.textContent = 'đang gọi… (lần ' + i + ')';
+    try {
+      const r = await fetch(t.url, { cache: 'no-store' });
+      // Gateway trả 503 khi còn service chưa dậy — vẫn tính là gateway đã thức.
+      if (r.ok || r.status === 503) {
+        const s = ((Date.now() - t0) / 1000).toFixed(1);
+        row.dot.className = 'dot ok';
+        row.meta.textContent = 'sẵn sàng · ' + s + 's · ' + i + ' lần gọi';
+        return true;
+      }
+    } catch (e) { /* service đang khởi động, thử lại */ }
+    if (i < TRIES) await sleep(GAP);
+  }
+  row.dot.className = 'dot err';
+  row.meta.textContent = 'chưa dậy — bấm "Chạy lại"';
+  return false;
+}
+
+(async () => {
+  const t0 = Date.now();
+  const okAll = (await Promise.all(TARGETS.map((t, i) => wake(t, rows[i])))).every(Boolean);
+  const s = ((Date.now() - t0) / 1000).toFixed(1);
+  banner.className = 'banner ' + (okAll ? 'done' : 'fail');
+  banner.textContent = okAll
+    ? 'Tất cả đã sẵn sàng sau ' + s + 's — bấm "Vào hệ thống"'
+    : 'Còn service chưa dậy sau ' + s + 's — bấm "Chạy lại"';
+})();
+</script>
+</body>
+</html>
