@@ -45,10 +45,34 @@ const monthKey = (m) => {
   return (yy || 0) * 100 + (mm || 0);
 };
 
-function Stat({ icon, label, value, accent }) {
+const STAT_TONES = {
+  blue: ['to-blue-50', 'bg-blue-500 shadow-blue-200'],
+  green: ['to-emerald-50', 'bg-emerald-500 shadow-emerald-200'],
+  amber: ['to-amber-50', 'bg-amber-500 shadow-amber-200'],
+  rose: ['to-purple-50', 'bg-rose-500 shadow-rose-200'],
+};
+const AVATAR_TONES = [
+  'bg-blue-50 text-blue-600 ring-blue-100',
+  'bg-slate-100 text-slate-600 ring-slate-200',
+  'bg-indigo-50 text-indigo-600 ring-indigo-100',
+  'bg-cyan-50 text-cyan-600 ring-cyan-100',
+  'bg-violet-50 text-violet-600 ring-violet-100',
+  'bg-emerald-50 text-emerald-600 ring-emerald-100',
+  'bg-pink-50 text-pink-600 ring-pink-100',
+  'bg-teal-50 text-teal-600 ring-teal-100',
+];
+const avatarTone = (key) => {
+  const hash = Array.from(String(key || '')).reduce((n, c) => n + c.charCodeAt(0), 0);
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+};
+
+function Stat({ icon, label, value, tone = 'blue' }) {
+  const [wash, solid] = STAT_TONES[tone];
   return (
-    <div className={`card p-4 flex items-center gap-3 ${accent ? 'ring-1 ring-brand-200' : ''}`}>
-      <span className="text-2xl"><Icon name={icon} /></span>
+    <div className={`card bg-linear-to-br from-white ${wash} p-5 flex items-center gap-4`}>
+      <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-white shadow-md ${solid}`}>
+        <Icon name={icon} size={23} />
+      </span>
       <div>
         <div className="text-xl font-bold text-ink leading-none">{value}</div>
         <div className="text-xs text-muted mt-1">{label}</div>
@@ -117,10 +141,10 @@ export default function Changes() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat icon="📋" label="Tổng biến động" value={all.length} accent />
-        <Stat icon="🎉" label="Tuyển mới" value={countStat('tuyen')} />
-        <Stat icon="💰" label="Điều chỉnh lương" value={countStat('luong')} />
-        <Stat icon="🚪" label="Nghỉ việc" value={countStat('nghi')} />
+        <Stat icon="receipt" label="Tổng biến động" value={all.length} />
+        <Stat icon="user-plus" label="Tuyển mới" value={countStat('tuyen')} tone="green" />
+        <Stat icon="dollar" label="Điều chỉnh lương" value={countStat('luong')} tone="amber" />
+        <Stat icon="briefcase" label="Nghỉ việc" value={countStat('nghi')} tone="rose" />
       </div>
 
       {error && <ErrorBox error={error} />}
@@ -131,39 +155,36 @@ export default function Changes() {
             {months.map((m) => (
               <div key={m}>
                 <div className="flex items-center gap-3 mb-3">
-                  <h3 className="text-sm font-bold text-brand-700">Tháng {m}</h3>
-                  <span className="text-xs text-muted">{byMonth[m].length} biến động</span>
-                  <div className="flex-1 h-px bg-grid" />
+                  <span className="w-1 h-5 rounded-full bg-brand-500" aria-hidden="true" />
+                  <h3 className="text-sm font-bold text-ink">Tháng {m}</h3>
+                  <span className="chip chip-brand">{byMonth[m].length} biến động</span>
                 </div>
-                <div className="relative pl-5 space-y-3 before:absolute before:left-[9px] before:top-1 before:bottom-1 before:w-px before:bg-grid">
+                <div className="divide-y divide-grid/60">
                   {byMonth[m].map((r) => {
                     const types2 = (r.change_type || '—').split(', ').filter(Boolean);
-                    const minfo = metaOf(types2[0]);
                     return (
-                      <div key={r.id} className="relative flex gap-3">
-                        <span className={`absolute -left-5 mt-0.5 w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] ring-2 ring-surface ${minfo.cls}`}>
-                          <Icon name={minfo.icon} />
-                        </span>
-                        <div className="flex-1 flex flex-wrap items-start gap-x-3 gap-y-1 pl-2">
-                          <div className="min-w-[180px]">
+                      <div key={r.id} className="grid grid-cols-1 xl:grid-cols-[minmax(190px,1fr)_minmax(170px,0.8fr)_minmax(0,1.8fr)_auto] items-center gap-3 py-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className={`w-9 h-9 shrink-0 rounded-full ring-1 flex items-center justify-center ${avatarTone(r.employee_code || r.full_name)}`}>
+                              <Icon name="user-circle" size={23} />
+                            </span>
+                            <div className="min-w-0">
                             {r.employee_code ? (
                               <Link to={`/employees/${encodeURIComponent(r.employee_code)}`} className="hover:text-brand-600">
                                 <span className="block font-semibold text-ink text-sm">{r.full_name || '—'}</span>
                                 <span className="block text-[11px] text-muted">{r.employee_code}{r.department ? ` · ${r.department}` : ''}</span>
                               </Link>
                             ) : <span className="font-semibold text-sm">{r.full_name || '—'}</span>}
+                            </div>
                           </div>
-                          <div className="flex-1 min-w-[220px]">
-                            <div className="flex flex-wrap gap-1 mb-0.5">
+                            <div className="flex flex-wrap gap-1">
                               {types2.map((t) => {
                                 const mi = metaOf(t);
-                                return <span key={t} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${mi.cls}`}><Icon name={mi.icon} /> {t}</span>;
+                                return <span key={t} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${mi.cls}`}><Icon name={mi.icon} size={13} /> {t}</span>;
                               })}
                             </div>
-                            {r.note && <div className="text-xs text-ink-2">{r.note}</div>}
-                          </div>
-                          <div className="text-[11px] text-muted whitespace-nowrap">{formatDate(r.effective_date)}</div>
-                        </div>
+                          <div className="text-xs text-ink-2 break-words">{r.note || '—'}</div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-muted whitespace-nowrap"><Icon name="calendar" size={13} />{formatDate(r.effective_date)}</div>
                       </div>
                     );
                   })}
