@@ -84,36 +84,34 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-5">
-      <div className="card p-5 max-w-3xl">
+      <div className="card p-5 max-w-5xl">
         <h3 className="card-title mb-4">Tạo tài khoản mới</h3>
         <form onSubmit={createUser} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <input
             type="email" required placeholder="Email *" value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="input"
+            className="input w-full min-w-0"
           />
           <input
             type="text" required placeholder="Mật khẩu (≥6 ký tự) *" value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="input"
+            className="input w-full min-w-0"
           />
           <input
             placeholder="Họ tên" value={form.full_name}
             onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-            className="input"
+            className="input w-full min-w-0"
           />
-          <div className="flex gap-2">
-            <select
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              className="input flex-1"
-            >
-              {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-            <button type="submit" disabled={busy} className="btn btn-primary">
-              {busy ? '…' : '+ Tạo'}
-            </button>
-          </div>
+          <select
+            value={form.role}
+            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            className="input w-full min-w-0"
+          >
+            {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <button type="submit" disabled={busy} className="btn btn-primary justify-self-end whitespace-nowrap sm:col-span-2 lg:col-span-4">
+            {busy ? '…' : '+ Tạo'}
+          </button>
         </form>
       </div>
 
