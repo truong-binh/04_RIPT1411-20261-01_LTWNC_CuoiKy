@@ -358,7 +358,7 @@ export default function PayrollRun() {
               <table className="tbl">
                 <thead>
                   <tr>
-                    <Th t={t} k="full_name" className="sticky left-0 z-10 bg-[#f8fafc]">Nhân viên</Th>
+                    <Th t={t} k="full_name" className="sticky left-0 z-10 bg-table-head">Nhân viên</Th>
                     <Th t={t} k="paid_workdays" className="num">Công</Th>
                     <Th t={t} k="allowance_days" className="num" title="Công tính phụ cấp = tổng công (chưa trừ giờ thiếu) − phép − lễ">Công PC</Th>
                     <Th t={t} k="salary_by_workdays" className="num">Lương cố định</Th>
@@ -439,7 +439,7 @@ export default function PayrollRun() {
                 {viewAtt.length > 0 && (
                   <tfoot>
                     <tr>
-                      <td className="sticky left-0 bg-[#f8fafc]">TỔNG · {viewAtt.length} NV</td>
+                      <td className="sticky left-0 bg-table-head">TỔNG · {viewAtt.length} NV</td>
                       <td />
                       <td className="num">{formatVND(viewSum('salary_by_workdays'))}</td>
                       <td className="num">{formatVND(viewSum('total_allowance'))}</td>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon';
 
 export default function ExportButton({ onExport, label = 'Xuất Excel' }) {
   const [busy, setBusy] = useState(false);
@@ -14,7 +15,8 @@ export default function ExportButton({ onExport, label = 'Xuất Excel' }) {
   };
   return (
     <button onClick={click} disabled={busy} className="btn btn-outline" title="Tải file Excel">
-      {busy ? 'Đang xuất…' : `⬇ ${label}`}
+      {!busy && <Icon name="download" size={16} />}
+      {busy ? 'Đang xuất…' : label}
     </button>
   );
 }

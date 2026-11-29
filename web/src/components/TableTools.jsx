@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EMPTY, norm, textOf } from '../utils/useTableView';
@@ -8,7 +9,7 @@ export function TableSearch({ t, placeholder = 'Tìm theo mọi cột…', class
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <div className="relative w-[260px] shrink-0">
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted text-xs">🔍</span>
+        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted text-xs"><Icon name="search" size={16} /></span>
         <input
           value={t.q}
           onChange={(e) => t.setQ(e.target.value)}

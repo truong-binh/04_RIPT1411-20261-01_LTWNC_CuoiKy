@@ -79,7 +79,7 @@ export default function PayrollDetail({ row, name, onClose }) {
                 const sum = lines.reduce((a, l) => a + (Number(l.amount) || 0), 0);
                 return (
                   <div key={g} className="rounded-xl border border-grid overflow-hidden">
-                    <div className="flex justify-between items-center px-4 py-2 bg-[#f6f7fb] text-[13px] font-semibold">
+                    <div className="flex justify-between items-center px-4 py-2 bg-table-head text-[13px] font-semibold">
                       <span>{title}</span>
                       <span className={`tabular-nums ${g === 'deduction' ? 'text-critical' : ''}`}>{formatVND(sum)}</span>
                     </div>

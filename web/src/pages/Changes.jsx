@@ -1,3 +1,4 @@
+import Icon from '../components/Icon';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import useFetch from '../utils/useFetch';
@@ -47,7 +48,7 @@ const monthKey = (m) => {
 function Stat({ icon, label, value, accent }) {
   return (
     <div className={`card p-4 flex items-center gap-3 ${accent ? 'ring-1 ring-brand-200' : ''}`}>
-      <span className="text-2xl">{icon}</span>
+      <span className="text-2xl"><Icon name={icon} /></span>
       <div>
         <div className="text-xl font-bold text-ink leading-none">{value}</div>
         <div className="text-xs text-muted mt-1">{label}</div>
@@ -141,7 +142,7 @@ export default function Changes() {
                     return (
                       <div key={r.id} className="relative flex gap-3">
                         <span className={`absolute -left-5 mt-0.5 w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] ring-2 ring-surface ${minfo.cls}`}>
-                          {minfo.icon}
+                          <Icon name={minfo.icon} />
                         </span>
                         <div className="flex-1 flex flex-wrap items-start gap-x-3 gap-y-1 pl-2">
                           <div className="min-w-[180px]">
@@ -156,7 +157,7 @@ export default function Changes() {
                             <div className="flex flex-wrap gap-1 mb-0.5">
                               {types2.map((t) => {
                                 const mi = metaOf(t);
-                                return <span key={t} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${mi.cls}`}>{mi.icon} {t}</span>;
+                                return <span key={t} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${mi.cls}`}><Icon name={mi.icon} /> {t}</span>;
                               })}
                             </div>
                             {r.note && <div className="text-xs text-ink-2">{r.note}</div>}
