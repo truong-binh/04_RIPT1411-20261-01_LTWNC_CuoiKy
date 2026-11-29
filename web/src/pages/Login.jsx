@@ -25,8 +25,7 @@ export default function Login() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4"
-      style={{ background: 'linear-gradient(160deg, #131e42 0%, #1f386f 55%, #264186 100%)' }}
+      className="login-theme min-h-screen flex items-center justify-center px-4"
     >
       <div className="w-full max-w-sm">
         <div className="bg-white rounded-2xl shadow-2xl p-8">

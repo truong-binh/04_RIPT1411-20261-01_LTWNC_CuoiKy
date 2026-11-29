@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useEffect, useRef, useState } from 'react';
 
 // Nút gộp nhiều thao tác cùng loại: bấm mở danh sách lựa chọn (có mô tả), chọn 1 mục để chạy
@@ -24,7 +25,7 @@ export default function MenuButton({ label, items, className = 'btn btn-outline'
             <button key={it.label} type="button" disabled={it.disabled}
               onClick={() => { setOpen(false); it.onClick(); }}
               className="w-full text-left flex gap-3 px-3 py-2 rounded-lg hover:bg-page disabled:opacity-50">
-              <span className="text-base leading-5">{it.icon}</span>
+              <span className="text-base leading-5"><Icon name={it.icon} /></span>
               <span>
                 <span className="block text-[13px] font-semibold text-ink">{it.label}</span>
                 {it.desc && <span className="block text-[11px] text-muted leading-snug">{it.desc}</span>}

@@ -323,7 +323,7 @@ export default function AttendanceEdit() {
             </span>
           ))}
           <span className="flex items-center gap-1">
-            <span className="inline-block px-1 h-4 rounded text-[8px] font-bold text-center leading-4 text-ink border border-grid" style={{ background: 'linear-gradient(135deg, var(--color-warning-wash) 0 49%, #cfe0ff 51% 100%)' }}>P/2+X/2</span>
+            <span className="inline-block px-1 h-4 rounded text-[8px] font-bold text-center leading-4 text-ink border border-grid" style={{ background: 'linear-gradient(135deg, var(--color-warning-wash) 0 49%, var(--color-brand-100) 51% 100%)' }}>P/2+X/2</span>
 ghép nửa buổi = 1 công
           </span>
         </div>
@@ -355,7 +355,7 @@ ghép nửa buổi = 1 công
                         key={d}
                         className={`sticky top-0 z-10 px-1 py-1.5 border-b border-grid leading-tight ${
                           day === 0 ? 'text-critical' : weekend ? 'text-brand-500' : 'text-ink-2'
-                        } ${weekend ? 'bg-[#e7ecf9]' : 'bg-page'}`}
+                        } ${weekend ? 'bg-brand-100' : 'bg-page'}`}
                       >
                         <div className="text-[11px] font-bold">{d.slice(8)}</div>
                         <div className="text-[9px] font-medium opacity-70">{DOW_SHORT[day]}</div>
@@ -413,7 +413,7 @@ ghép nửa buổi = 1 công
                           <button
                             onClick={() => clickCell(i, d)}
                             title={`${r.full_name} — ${d.slice(8)}/${month.slice(5)}: ${v || 'trống'}${times ? ` · ${times}` : ''}${log?.late ? ' · đi muộn' : ''}${holidays[d] ? ` · 🎌 ${holidays[d]}` : ''} (click để đổi)`}
-                            style={v.includes('+') ? { background: 'linear-gradient(135deg, var(--color-warning-wash) 0 49%, #cfe0ff 51% 100%)' } : undefined}
+                            style={v.includes('+') ? { background: 'linear-gradient(135deg, var(--color-warning-wash) 0 49%, var(--color-brand-100) 51% 100%)' } : undefined}
                             className={`w-6 h-6 rounded-md text-[9px] font-bold transition-colors ${v ? (v.includes('+') ? 'text-ink border border-grid' : styleOf(v)) : 'text-grid hover:bg-page hover:text-muted'}`}
                           >
                             {v.includes('+')

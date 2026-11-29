@@ -2,11 +2,11 @@
   <title>HRM UNIOFFICE</title>
   <defs>
     <linearGradient id="fav" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3a57a8"/>
-      <stop offset="1" stop-color="#1f386f"/>
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e40af"/>
     </linearGradient>
   </defs>
   <rect width="56" height="56" rx="14" fill="url(#fav)"/>
   <path d="M18 16v13a10 10 0 0 0 20 0V16" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
-  <circle cx="28" cy="42" r="2.8" fill="#8fa5de"/>
+  <circle cx="28" cy="42" r="2.8" fill="#93c5fd"/>
 </svg>

@@ -11,7 +11,7 @@ export default function Donut({ segments = [], centerLabel = '', size = 170, thi
   return (
     <div className="flex items-center justify-center">
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={cx} cy={cx} r={r} fill="none" stroke="#eef2fb" strokeWidth={thickness} />
+        <circle cx={cx} cy={cx} r={r} fill="none" stroke="var(--color-brand-50)" strokeWidth={thickness} />
         {total > 0 && segments.map((s) => {
           const frac = (s.value || 0) / total;
           const len = frac * c;

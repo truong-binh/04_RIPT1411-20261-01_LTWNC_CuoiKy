@@ -1,3 +1,4 @@
+import Icon from '../components/Icon';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
@@ -185,7 +186,7 @@ export default function EmployeeDetail() {
 function StripStat({ icon, label, value, sub }) {
   return (
     <div className="flex items-center gap-3 bg-page rounded-xl px-4 py-3">
-      <span className="w-9 h-9 rounded-lg bg-surface text-base flex items-center justify-center shrink-0">{icon}</span>
+      <span className="w-9 h-9 rounded-lg bg-surface text-base flex items-center justify-center shrink-0"><Icon name={icon} /></span>
       <div className="min-w-0">
         <div className="text-[11px] text-muted">{label}</div>
         <div className="text-[15px] font-bold text-ink truncate tabular-nums">{value}</div>

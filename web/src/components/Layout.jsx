@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -80,7 +81,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="fixed inset-y-0 left-0 w-60 bg-sidebar flex flex-col z-20">
+      <aside className="sidebar-theme fixed inset-y-0 left-0 w-60 bg-sidebar flex flex-col z-20">
         {/* Logo */}
         <div className="px-5 py-5 border-b border-white/10">
           <div className="flex items-center gap-3">
@@ -102,7 +103,7 @@ export default function Layout() {
               isActive('/') ? 'bg-brand-500 text-white shadow-sm' : 'text-white/70 hover:bg-white/8 hover:text-white'
             }`}
           >
-            <span className="text-base leading-none w-5 text-center">{DASHBOARD.icon}</span>
+            <span className="text-base leading-none w-5 text-center"><Icon name={DASHBOARD.icon} /></span>
             {DASHBOARD.label}
           </NavLink>
 
@@ -118,9 +119,9 @@ export default function Layout() {
                     groupActive ? 'text-white' : 'text-white/75 hover:text-white'
                   } hover:bg-white/6`}
                 >
-                  <span className="text-base leading-none w-5 text-center">{g.icon}</span>
+                  <span className="text-base leading-none w-5 text-center"><Icon name={g.icon} /></span>
                   <span className="flex-1 text-left">{g.label}</span>
-                  <span className={`text-[10px] text-white/40 transition-transform ${expanded ? 'rotate-90' : ''}`}>▶</span>
+                  <span className={`text-[10px] text-white/40 transition-transform ${expanded ? 'rotate-90' : ''}`}><Icon name="chevron" size={13} /></span>
                 </button>
                 {expanded && (
                   <div className="mt-0.5 ml-4 pl-3 border-l border-white/10 space-y-0.5">
@@ -131,11 +132,11 @@ export default function Layout() {
                         end
                         className={({ isActive: a }) =>
                           `flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors ${
-                            a ? 'bg-white/12 text-white font-medium' : 'text-white/55 hover:bg-white/6 hover:text-white/90'
+                            a ? 'bg-brand-500 text-white font-medium shadow-sm' : 'text-white/70 hover:bg-white/8 hover:text-white'
                           }`
                         }
                       >
-                        <span className="text-[13px] leading-none w-4 text-center opacity-80">{item.icon}</span>
+                        <span className="text-[13px] leading-none w-4 text-center opacity-80"><Icon name={item.icon} size={16} /></span>
                         <span className="flex-1 truncate">{item.label}</span>
                       </NavLink>
                     ))}
@@ -161,7 +162,7 @@ export default function Layout() {
             onSubmit={(e) => { e.preventDefault(); if (q.trim()) { navigate(`/employees?q=${encodeURIComponent(q.trim())}`); setQ(''); } }}
             className="relative hidden md:block"
           >
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm">🔍</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"><Icon name="search" size={16} /></span>
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -180,9 +181,10 @@ export default function Layout() {
             <button
               onClick={() => { logout(); navigate('/login'); }}
               title="Đăng xuất"
+              aria-label="Đăng xuất"
               className="text-muted hover:text-critical text-base px-1.5 py-1 rounded hover:bg-page transition-colors"
             >
-              ⎋
+              <Icon name="logout" size={18} />
             </button>
           </div>
         </header>

@@ -30,14 +30,14 @@ export default function BarList({ title, items, valueFormatter = formatVND, maxI
                   {showPercent && <span className="text-[11px] font-medium text-muted tabular-nums w-10 text-right">{pct.toFixed(1)}%</span>}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#eef2fb] overflow-hidden">
+              <div className="h-2 rounded-full bg-brand-50 overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${w}%`,
                     background: hover === i
-                      ? 'linear-gradient(90deg,#3a57a8,#1f386f)'
-                      : 'linear-gradient(90deg,#5f7ac4,#264186)',
+                      ? 'linear-gradient(90deg,var(--color-brand-500),var(--color-brand-700))'
+                      : 'linear-gradient(90deg,var(--color-brand-400),var(--color-brand-500))',
                   }}
                 />
               </div>

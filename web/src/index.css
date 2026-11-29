@@ -1,42 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  /* Thang màu thương hiệu — xanh chàm (#264186) */
-  --color-brand-50: #eef2fb;
-  --color-brand-100: #d9e1f6;
-  --color-brand-200: #b6c5ec;
-  --color-brand-300: #8fa5de;
-  --color-brand-400: #5f7ac4;
-  --color-brand-500: #3a57a8;
-  --color-brand-600: #264186;
-  --color-brand-700: #1f386f;
-  --color-brand-800: #192d59;
-  --color-brand-900: #132345;
+  /* Xanh dương sáng theo mẫu Figma HRM. */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #2563eb;
+  --color-brand-600: #1d4ed8;
+  --color-brand-700: #1e40af;
+  --color-brand-800: #1e3a8a;
+  --color-brand-900: #172554;
 
-  /* Nền & mực (ngả theo tông chàm của logo) */
+  /* Nền xám xanh, thẻ trắng và chữ slate. */
   --color-surface: #ffffff;
-  --color-page: #f4f5f9;
-  --color-ink: #171e33;
-  --color-ink-2: #47506b;
-  --color-muted: #7d8499;
-  --color-grid: #e5e7f0;
-  --color-hairline: #c8cdde;
+  --color-page: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-ink-2: #475569;
+  --color-muted: #64748b;
+  --color-grid: #e2e8f0;
+  --color-hairline: #cbd5e1;
+  --color-table-head: #f8fafc;
 
-  /* Sidebar chàm (nhạt để nổi logo) */
-  --color-sidebar: #2a3a6e;
-  --color-sidebar-2: #354682;
+  --color-sidebar: #101f52;
+  --color-sidebar-2: #1e3a8a;
+  --color-chart-blue: #2563eb;
+  --color-chart-green: #10b981;
+  --color-chart-orange: #f59e0b;
+  --color-chart-purple: #8b5cf6;
+  --color-stat-green-wash: #ecfdf5;
+  --color-stat-purple-wash: #f5f3ff;
+  --color-stat-amber-wash: #fffbeb;
 
   /* Màu trạng thái (chỉ dùng cho trạng thái, không dùng làm màu series) */
-  --color-good: #0f8c0f;
-  --color-good-wash: #e8f6e8;
-  --color-warning: #9a6b00;
-  --color-warning-wash: #fdf1d3;
-  --color-critical: #c93a3a;
-  --color-critical-wash: #fcebeb;
+  --color-good: #047857;
+  --color-good-wash: #ecfdf5;
+  --color-warning: #b45309;
+  --color-warning-wash: #fffbeb;
+  --color-critical: #dc2626;
+  --color-critical-wash: #fef2f2;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --shadow-card: 0 1px 2px rgb(19 30 66 / 0.05), 0 1px 1px rgb(19 30 66 / 0.03);
+  --shadow-card: 0 1px 3px rgb(15 23 42 / 0.04);
 }
 
 @layer base {
@@ -52,6 +59,19 @@
 }
 
 @layer components {
+  .sidebar-theme {
+    background: radial-gradient(ellipse at bottom left, var(--color-sidebar-2), transparent 45%), var(--color-sidebar);
+  }
+  .login-theme {
+    background: linear-gradient(160deg, var(--color-sidebar), var(--color-sidebar-2) 65%, var(--color-brand-500));
+  }
+  .stat-card {
+    background: linear-gradient(135deg, var(--color-surface) 45%, var(--stat-wash, var(--color-brand-50)));
+  }
+  .stat-icon {
+    background: var(--stat-wash, var(--color-brand-50));
+    color: var(--stat-color, var(--color-brand-600));
+  }
   /* ---------- Khối thẻ ---------- */
   .card {
     background: var(--color-surface);
@@ -164,7 +184,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background: #f6f7fb;
+    background: var(--color-table-head);
     padding: 0.7rem 1.1rem;
     text-align: left;
     font-size: 0.6875rem;
@@ -176,7 +196,7 @@
   }
   .tbl tbody td {
     padding: 0.85rem 1.1rem;
-    border-bottom: 1px solid #eef1f6;
+    border-bottom: 1px solid var(--color-grid);
     vertical-align: middle;
     line-height: 1.4;
     color: var(--color-ink-2);
@@ -194,13 +214,13 @@
     transition: background-color 0.12s;
   }
   .tbl tbody tr:hover {
-    background: #f6f8fc;
+    background: var(--color-brand-50);
   }
   .tbl tfoot td {
     padding: 0.85rem 1.1rem;
     font-weight: 700;
     color: var(--color-ink);
-    background: #f6f7fb;
+    background: var(--color-table-head);
     border-top: 1.5px solid var(--color-hairline);
   }
   .tbl .num {

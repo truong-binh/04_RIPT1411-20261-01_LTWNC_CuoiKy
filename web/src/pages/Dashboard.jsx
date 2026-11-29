@@ -1,3 +1,4 @@
+import Icon from '../components/Icon';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
@@ -27,10 +28,10 @@ const CHANGE_ICON = {
 const changeMeta = (t) => CHANGE_ICON[(t || '').split(', ')[0]] || ['•', 'bg-page text-ink-2'];
 
 const TYPE_SEG = [
-  { key: 'chinh_thuc', label: 'Chính thức', color: '#264186' },
-  { key: 'thu_viec', label: 'Thử việc', color: '#5f7ac4' },
-  { key: 'ctv', label: 'Cộng tác viên', color: '#9a6b00' },
-  { key: 'intern', label: 'Thực tập sinh', color: '#0f8c0f' },
+  { key: 'chinh_thuc', label: 'Chính thức', color: 'var(--color-chart-blue)' },
+  { key: 'thu_viec', label: 'Thử việc', color: 'var(--color-chart-green)' },
+  { key: 'ctv', label: 'Cộng tác viên', color: 'var(--color-chart-orange)' },
+  { key: 'intern', label: 'Thực tập sinh', color: 'var(--color-chart-purple)' },
 ];
 
 export default function Dashboard() {
@@ -131,18 +132,21 @@ export default function Dashboard() {
         />
         <StatCard
           icon="💵"
+          tone="green"
           label="Tổng thực nhận"
           value={formatVND(data.total_net_pay)}
           sub={data.month ? `kỳ lương ${payMonth.split('-').reverse().join('/')}` : 'chưa có kỳ lương nào'}
         />
         <StatCard
           icon="🧾"
+          tone="purple"
           label="Thuế TNCN"
           value={formatVND(data.total_tax)}
           sub="toàn công ty"
         />
         <StatCard
           icon="🏦"
+          tone="amber"
           label="Chi phí công ty"
           value={formatVND(data.total_company_cost)}
           sub="gồm BHXH doanh nghiệp"
@@ -152,7 +156,7 @@ export default function Dashboard() {
       {/* 2 banner hành động — data thật */}
       <div className="grid md:grid-cols-2 gap-4">
         <Link to="/approvals" className="card p-4 flex items-center gap-4 hover:border-brand-300 transition-colors">
-          <span className="w-11 h-11 rounded-xl bg-warning-wash text-warning flex items-center justify-center text-xl shrink-0">📝</span>
+          <span className="w-11 h-11 rounded-xl bg-warning-wash text-warning flex items-center justify-center text-xl shrink-0"><Icon name="clipboard" size={20} /></span>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-ink">
               {data.pending_approvals || 0} đơn phê duyệt đang chờ
@@ -163,7 +167,7 @@ export default function Dashboard() {
           <span className="text-muted">›</span>
         </Link>
         <Link to="/employees?status=active" className="card p-4 flex items-center gap-4 hover:border-brand-300 transition-colors">
-          <span className="w-11 h-11 rounded-xl bg-critical-wash text-critical flex items-center justify-center text-xl shrink-0">⏳</span>
+          <span className="w-11 h-11 rounded-xl bg-critical-wash text-critical flex items-center justify-center text-xl shrink-0"><Icon name="clock" size={20} /></span>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-ink">
               {(data.expiring || []).length} nhân sự sắp hết thử việc
@@ -220,7 +224,7 @@ export default function Dashboard() {
             const [icon, cls] = changeMeta(r.change_type);
             return (
               <div key={r.id} className="flex gap-3.5 py-3 border-b border-grid">
-                <span className={`w-10 h-10 rounded-full flex items-center justify-center text-base shrink-0 ${cls}`}>{icon}</span>
+                <span className={`w-10 h-10 rounded-full flex items-center justify-center text-base shrink-0 ${cls}`}><Icon name={icon} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     {r.employee_code ? (

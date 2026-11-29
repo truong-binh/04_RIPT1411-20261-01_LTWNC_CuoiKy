@@ -48,7 +48,7 @@ function DepartmentCatalog() {
 
   return (
     <section className="card overflow-hidden">
-      <div className="px-5 py-4 border-b border-grid bg-[#f8fafc] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-4 border-b border-grid bg-table-head flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-bold text-[15px]">Danh mục phòng ban</div>
           <div className="text-xs text-muted">Nhóm KPI quyết định cách tính thưởng KPI của phòng ban</div>
@@ -147,7 +147,7 @@ function CompanyLegal() {
   };
   return (
     <section className="card overflow-hidden">
-      <div className="px-5 py-4 border-b border-grid bg-[#f8fafc] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-4 border-b border-grid bg-table-head flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-bold text-[15px]">Thông tin pháp nhân (dùng cho HĐLĐ)</div>
           <div className="text-xs text-muted">Điền phần Bên A khi tải hợp đồng lao động. Sửa ô nào tự lưu khi rời ô.</div>
@@ -222,7 +222,7 @@ export default function Departments() {
       {groups.map((g) => (
         <section key={g.company} className="card overflow-hidden">
           {/* Header công ty */}
-          <div className="flex items-center gap-3 px-5 py-4 border-b border-grid bg-[#f8fafc]">
+          <div className="flex items-center gap-3 px-5 py-4 border-b border-grid bg-table-head">
             <div className="w-10 h-10 rounded-lg bg-brand-500 text-white flex items-center justify-center text-base font-bold">
               {g.company[0]}
             </div>
