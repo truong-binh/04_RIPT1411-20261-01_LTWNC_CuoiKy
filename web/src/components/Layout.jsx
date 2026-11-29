@@ -155,7 +155,7 @@ export default function Layout() {
       <div className="flex-1 ml-60 min-w-0">
         <header className="sticky top-0 z-10 bg-surface/90 backdrop-blur border-b border-grid px-6 h-16 flex items-center gap-4">
           <div className="flex flex-1 items-center gap-3 min-w-0">
-            {pathname === '/changes' && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-100 to-blue-50 text-brand-500"><Icon name="users" size={22} /></span>}
+            {(pathname === '/changes' || pathname === '/') && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-100 to-blue-50 text-brand-500"><Icon name={pathname === '/' ? 'dashboard' : 'users'} size={22} /></span>}
             <div className="min-w-0">
             <h1 className="text-[17px] font-bold leading-5 text-ink truncate">{title}</h1>
             {subtitle && <p className="text-[11px] text-muted mt-0.5 truncate">{subtitle}</p>}
