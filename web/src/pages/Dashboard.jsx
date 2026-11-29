@@ -1,4 +1,5 @@
 import Icon from '../components/Icon';
+import PersonIcon from '../components/PersonIcon';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
@@ -221,10 +222,10 @@ export default function Dashboard() {
         </div>
         <div className="grid md:grid-cols-2 gap-x-8 gap-y-0">
           {changesFull.map((r) => {
-            const [icon, cls] = changeMeta(r.change_type);
+            const [, cls] = changeMeta(r.change_type);
             return (
               <div key={r.id} className="flex gap-3.5 py-3 border-b border-grid">
-                <span className={`w-10 h-10 rounded-full flex items-center justify-center text-base shrink-0 ${cls}`}><Icon name={icon} /></span>
+                <PersonIcon identity={r.employee_code || r.full_name} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     {r.employee_code ? (

@@ -1,4 +1,5 @@
 import Icon from '../components/Icon';
+import PersonIcon from '../components/PersonIcon';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import useFetch from '../utils/useFetch';
@@ -50,20 +51,6 @@ const STAT_TONES = {
   green: ['to-emerald-50', 'bg-emerald-500 shadow-emerald-200'],
   amber: ['to-amber-50', 'bg-amber-500 shadow-amber-200'],
   rose: ['to-purple-50', 'bg-rose-500 shadow-rose-200'],
-};
-const AVATAR_TONES = [
-  'bg-blue-50 text-blue-600 ring-blue-100',
-  'bg-slate-100 text-slate-600 ring-slate-200',
-  'bg-indigo-50 text-indigo-600 ring-indigo-100',
-  'bg-cyan-50 text-cyan-600 ring-cyan-100',
-  'bg-violet-50 text-violet-600 ring-violet-100',
-  'bg-emerald-50 text-emerald-600 ring-emerald-100',
-  'bg-pink-50 text-pink-600 ring-pink-100',
-  'bg-teal-50 text-teal-600 ring-teal-100',
-];
-const avatarTone = (key) => {
-  const hash = Array.from(String(key || '')).reduce((n, c) => n + c.charCodeAt(0), 0);
-  return AVATAR_TONES[hash % AVATAR_TONES.length];
 };
 
 function Stat({ icon, label, value, tone = 'blue' }) {
@@ -165,9 +152,7 @@ export default function Changes() {
                     return (
                       <div key={r.id} className="grid grid-cols-1 xl:grid-cols-[minmax(190px,1fr)_minmax(170px,0.8fr)_minmax(0,1.8fr)_auto] items-center gap-3 py-4">
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className={`w-9 h-9 shrink-0 rounded-full ring-1 flex items-center justify-center ${avatarTone(r.employee_code || r.full_name)}`}>
-                              <Icon name="user-circle" size={23} />
-                            </span>
+                            <PersonIcon identity={r.employee_code || r.full_name} />
                             <div className="min-w-0">
                             {r.employee_code ? (
                               <Link to={`/employees/${encodeURIComponent(r.employee_code)}`} className="hover:text-brand-600">

@@ -65,12 +65,10 @@
   .login-theme {
     background: linear-gradient(160deg, var(--color-sidebar), var(--color-sidebar-2) 65%, var(--color-brand-500));
   }
-  .stat-card {
-    background: linear-gradient(135deg, var(--color-surface) 45%, var(--stat-wash, var(--color-brand-50)));
-  }
   .stat-icon {
-    background: var(--stat-wash, var(--color-brand-50));
-    color: var(--stat-color, var(--color-brand-600));
+    background: var(--stat-color, var(--color-brand-500));
+    color: white;
+    box-shadow: 0 3px 6px color-mix(in srgb, var(--stat-color, var(--color-brand-500)) 20%, transparent);
   }
   /* ---------- Khối thẻ ---------- */
   .card {
@@ -84,6 +82,9 @@
     font-weight: 600;
     letter-spacing: 0.01em;
     color: var(--color-ink);
+  }
+  .stat-card {
+    background: linear-gradient(120deg, var(--color-surface) 15%, var(--stat-wash, var(--color-brand-50)));
   }
   .section-label {
     font-size: 0.6875rem;
