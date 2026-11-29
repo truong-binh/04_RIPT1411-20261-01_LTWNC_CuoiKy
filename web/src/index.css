@@ -153,6 +153,11 @@
   .input::placeholder {
     color: var(--color-muted);
   }
+  /* Edge/IE tự thêm nút "hiện mật khẩu" -> ẩn đi, chỉ dùng nút con mắt của app */
+  .input::-ms-reveal,
+  .input::-ms-clear {
+    display: none;
+  }
 
   /* ---------- Chip trạng thái ---------- */
   .chip {
