@@ -8,17 +8,21 @@
 -- ===========================================================================
 
 -- --- Biến động nhân sự (màn hình "Biến động nhân sự") ---------------------
+-- LƯU Ý: cột month của salary_changes dùng định dạng MM/YYYY (khác các bảng khác
+-- dùng YYYY-MM) vì employee-service sinh ra như vậy ở logChange(), và web sắp xếp
+-- bằng monthKey() tách theo dấu '/'. Ghi sai định dạng thì dòng vẫn hiện nhưng
+-- sắp xếp và bộ lọc tháng sẽ loạn.
 DELETE FROM salary_changes WHERE note LIKE '[demo]%';
 INSERT INTO salary_changes (month, employee_code, full_name, position, department, change_type, note, effective_date) VALUES
-  ('2026-10','NV001','Nguyễn Văn An','Nhân viên','Kế toán','Điều chỉnh lương','[demo] Tăng lương định kỳ 2026','2026-10-01'),
-  ('2026-10','NV004','Phạm Thị Dung','Nhân viên','Marketing','Điều chỉnh chức danh','[demo] Lên Chuyên viên Marketing','2026-10-01'),
-  ('2026-10','NV016','Trương Thị Uyên','Cộng tác viên','Marketing','CBNV mới','[demo] Ký hợp đồng CTV','2026-10-01'),
-  ('2026-10','NV018','Hồ Thị Xuân','Thực tập sinh','Nhân sự','CBNV mới','[demo] Nhận thực tập sinh kỳ mùa thu','2026-10-01'),
-  ('2026-11','NV002','Trần Thị Bình','Nhân viên','Kho vận','Vào chính thức','[demo] Hết thử việc, lên chính thức','2026-11-01'),
-  ('2026-11','NV009','Đỗ Văn Minh','Nhân viên','Chăm sóc khách hàng','Chuyển phòng ban','[demo] Chuyển từ CSKH sang Kho vận','2026-11-01'),
-  ('2026-11','NV013','Phan Văn Sơn','Nhân viên','Kế toán','Điều chỉnh lương','[demo] Điều chỉnh theo khung lương mới','2026-11-01'),
-  ('2026-11','NV015','Đinh Văn Tuấn','Nhân viên','Chăm sóc khách hàng','Nghỉ việc','[demo] Nghỉ việc theo nguyện vọng','2026-11-30'),
-  ('2026-11','NV017','Mai Văn Việt','Cộng tác viên','Kỹ thuật','Đổi loại hợp đồng','[demo] Chuyển CTV sang thử việc','2026-11-15');
+  ('10/2026','NV001','Nguyễn Văn An','Nhân viên','Kế toán','Điều chỉnh lương','[demo] Tăng lương định kỳ 2026','2026-10-01'),
+  ('10/2026','NV004','Phạm Thị Dung','Nhân viên','Marketing','Điều chỉnh chức danh','[demo] Lên Chuyên viên Marketing','2026-10-01'),
+  ('10/2026','NV016','Trương Thị Uyên','Cộng tác viên','Marketing','CBNV mới','[demo] Ký hợp đồng CTV','2026-10-01'),
+  ('10/2026','NV018','Hồ Thị Xuân','Thực tập sinh','Nhân sự','CBNV mới','[demo] Nhận thực tập sinh kỳ mùa thu','2026-10-01'),
+  ('11/2026','NV002','Trần Thị Bình','Nhân viên','Kho vận','Vào chính thức','[demo] Hết thử việc, lên chính thức','2026-11-01'),
+  ('11/2026','NV009','Đỗ Văn Minh','Nhân viên','Chăm sóc khách hàng','Chuyển phòng ban','[demo] Chuyển từ CSKH sang Kho vận','2026-11-01'),
+  ('11/2026','NV013','Phan Văn Sơn','Nhân viên','Kế toán','Điều chỉnh lương','[demo] Điều chỉnh theo khung lương mới','2026-11-01'),
+  ('11/2026','NV015','Đinh Văn Tuấn','Nhân viên','Chăm sóc khách hàng','Nghỉ việc','[demo] Nghỉ việc theo nguyện vọng','2026-11-30'),
+  ('11/2026','NV017','Mai Văn Việt','Cộng tác viên','Kỹ thuật','Đổi loại hợp đồng','[demo] Chuyển CTV sang thử việc','2026-11-15');
 
 -- --- Khung lương theo ngạch (màn hình "Ngạch lương") ----------------------
 DELETE FROM salary_grades WHERE group_name = '[demo]';
